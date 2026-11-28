@@ -269,6 +269,42 @@ test("imported recording opens the full editor with preview, annotations, captio
   await page.getByRole("button",{name:"Close editor"}).click();
 });
 
+test("screen capture records, pauses, resumes and saves a playable local clip",async({page})=>{
+  // Exercise the real MediaRecorder, chunk persistence, finalization and preview.
+  // Only the operating-system display chooser is replaced with a live canvas stream.
+  await page.addInitScript(()=>{
+    const devices=navigator.mediaDevices;
+    Object.defineProperty(devices,"getDisplayMedia",{configurable:true,writable:true,value:async()=>{
+      const canvas=document.createElement("canvas");canvas.width=640;canvas.height=360;
+      const context=canvas.getContext("2d");if(!context)throw new Error("Canvas capture unavailable");
+      let frame=0;
+      const paint=()=>{context.fillStyle=frame%2?"#243b2d":"#dce5d4";context.fillRect(0,0,canvas.width,canvas.height);context.fillStyle=frame%2?"#fff":"#17251c";context.font="24px sans-serif";context.fillText("ScreenNote live capture "+frame++,24,64);requestAnimationFrame(paint);};
+      paint();return canvas.captureStream(24);
+    }});
+  });
+  await page.goto("/");
+  await page.getByRole("checkbox",{name:"Microphone"}).uncheck();
+  await page.getByRole("checkbox",{name:"System audio"}).uncheck();
+  await page.getByRole("button",{name:/Record screen/}).click();
+  await expect(page.locator(".recording-indicator")).toContainText("RECORDING",{timeout:8000});
+  await page.getByRole("button",{name:"Pause"}).click();
+  await expect(page.locator(".recording-indicator")).toContainText("PAUSED");
+  await page.waitForTimeout(250);
+  await page.getByRole("button",{name:"Resume"}).click();
+  await expect(page.locator(".recording-indicator")).toContainText("RECORDING");
+  await page.waitForTimeout(1300);
+  await page.getByRole("button",{name:"Finish"}).click();
+  await expect(page.getByText("Recording saved privately on this device.")).toBeVisible({timeout:10000});
+  await expect(page.locator(".clip-card")).toHaveCount(1);
+  await page.locator(".clip-card").getByRole("button",{name:/Preview/}).click();
+  const video=page.locator(".preview-workspace video");
+  await expect(video).toBeVisible();
+  await expect.poll(()=>video.evaluate(node=>(node as HTMLVideoElement).duration),{timeout:10000}).toBeGreaterThan(1);
+  const evidence=await video.evaluate(node=>({duration:(node as HTMLVideoElement).duration,readyState:(node as HTMLVideoElement).readyState,source:(node as HTMLVideoElement).src.startsWith("blob:")}));
+  expect(evidence.duration).toBeGreaterThan(1);
+  expect(evidence.readyState).toBeGreaterThanOrEqual(1);
+  expect(evidence.source).toBe(true);
+});
 test("recording setup exposes quality, microphone and camera placement controls",async({page})=>{
   await page.goto("/");
   await page.locator("summary").filter({hasText:/Recording quality, microphone and camera settings/i}).click();
