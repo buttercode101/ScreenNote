@@ -151,6 +151,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    assertTrue("Native video shorter than 5 seconds",duration>=5000);
    js(scenario,"document.querySelector('[data-android-action=openRecordings]').click()");nativeText("Recordings on this device",false);
    nativeTapFirstListItem();
+   // The native recording must import from the bundled app shell and private file bridge with all network access disabled.
+   scenario.onActivity(a->a.web.getSettings().setBlockNetworkLoads(true));
    nativeText("Review and share in ScreenNote",true);
    boolean imported=false;
    for(int n=0;n<100;n++){
