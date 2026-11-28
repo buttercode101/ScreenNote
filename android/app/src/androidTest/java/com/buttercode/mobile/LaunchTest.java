@@ -160,7 +160,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
     if("true".equals(state)){imported=true;break;}Thread.sleep(200);
    }
    assertTrue("Native recording was not imported into the private preview/editor workflow",imported);
-   String playback=js(scenario,"(()=>{const v=document.querySelector('.preview-workspace video');return String(!!v)+' '+String(v?.duration||0)+' '+String(v?.readyState||0)})()");
+   String playback=new org.json.JSONTokener(js(scenario,"(()=>{const v=document.querySelector('.preview-workspace video');return String(!!v)+' '+String(v?.duration||0)+' '+String(v?.readyState||0)})()")).nextValue().toString();
    System.out.println("NATIVE_PREVIEW "+playback);
    assertTrue("Imported video metadata was not readable: "+playback,playback.startsWith("true ")&&Double.parseDouble(playback.split(" ")[1])>=5);
    js(scenario,"window.__nf=null;fetch('/__native_recordings/"+id+"').then(async r=>{window.__nf=String(r.ok)+' '+r.headers.get('content-type')+' '+String((await r.blob()).size)}).catch(e=>{window.__nf='fetch failed '+e})");
