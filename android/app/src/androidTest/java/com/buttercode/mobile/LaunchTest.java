@@ -146,7 +146,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    // Short clip for import: decoding a 65s H.264 stream on the swiftshader
    // emulator can kill the WebView renderer before the player reports duration.
    Thread.sleep(6000);assertTrue("Recorder stopped before 6 seconds",ScreenRecordingService.active);
-   String name=stopNativeRecording(scenario,context);
+   String name=stopNativeRecording(scenario,context);String id=name.substring(0,name.length()-4);
    long duration=nativeVideoDurationMs(context,name);
    assertTrue("Native video shorter than 5 seconds",duration>=5000);
    js(scenario,"document.querySelector('[data-android-action=openRecordings]').click()");nativeText("Recordings on this device",false);
