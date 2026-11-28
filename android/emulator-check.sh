@@ -78,11 +78,11 @@ with open(sys.argv[1], encoding="utf-8") as report:
     parser.feed(report.read())
 text=" ".join(parser.parts)
 checks = {
-    "all five phone tests ran": r"\\b5\\s+tests\\b",
-    "zero phone test failures": r"\\b0\\s+failures\\b",
-    "zero phone test skips": r"\\b0\\s+skipped\\b",
-    "native recording import passed": r"nativeRecordingImportsIntoEditor\\s+passed",
-    "one-minute native recording passed": r"nativeScreenRecordingSurvivesOneMinute\\s+passed",
+    "all five phone tests ran": r"\b5\s+tests\b",
+    "zero phone test failures": r"\b0\s+failures\b",
+    "zero phone test skips": r"\b0\s+skipped\b",
+    "native recording import passed": r"nativeRecordingImportsIntoEditor\s+passed",
+    "one-minute native recording passed": r"nativeScreenRecordingSurvivesOneMinute\s+passed",
 }
 failed=[label for label, pattern in checks.items() if not re.search(pattern, text, re.I)]
 if failed:
