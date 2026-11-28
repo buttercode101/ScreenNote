@@ -74,6 +74,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
  }
 
  @Test public void nativeExportRequiresExactSequentialBytes()throws Exception{Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();ExportStore store=new ExportStore(context.getCacheDir());String token=store.begin("invoice.pdf","application/pdf",4);try{store.chunk(token,1,"JVBERg==");fail("Out-of-order export accepted");}catch(IOException expected){}store.chunk(token,0,"JVBERg==");File file=store.finish(token);assertEquals(4,file.length());try(InputStream in=new FileInputStream(file)){assertEquals('%',in.read());}assertTrue(file.delete());store.abort();}
+ private void nativeTapFirstListItem()throws Exception{
+  for(int n=0;n<50;n++){
+   android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
+   if(root!=null){
+    java.util.List<android.view.accessibility.AccessibilityNodeInfo> lists=root.findAccessibilityNodeInfosByViewId("android:id/select_dialog_listview");
+    if(!lists.isEmpty()&&lists.get(0).getChildCount()>0){
+     android.view.accessibility.AccessibilityNodeInfo item=lists.get(0).getChild(0);
+     while(item!=null&&!item.isClickable())item=item.getParent();
+     if(item!=null&&item.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))return;
+    }
+   }
+   Thread.sleep(100);
+  }
+  fail("No native recording row was available to open.");
+ }
  private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
   ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();js(scenario,"(()=>{const d=document.getElementById('record-setup');if(d)d.open=true;document.querySelector('[data-android-action=recordScreen]').click()})()");
   nativeText("Recording quality",false);nativeText("Continue",true);nativeText("Screen only",true);
@@ -135,15 +150,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    long duration=nativeVideoDurationMs(context,name);
    assertTrue("Native video shorter than 5 seconds",duration>=5000);
    js(scenario,"document.querySelector('[data-android-action=openRecordings]').click()");nativeText("Recordings on this device",false);
-   // Import via the same WebView route the user opens. Assert the native bridge
-   // serves the exact recorded bytes; video decode/player is web-side and already
-   // covered by tests/import-media.test.js. Decoding a 65s H.264 stream on the
-   // swiftshader emulator kills the WebView renderer, so this test must not decode.
-   nativeText("Close",true);String id=name.substring(0,name.length()-4);
-   // evaluateJavascript cannot await a Promise (it stringifies to "{}"), so park
-   // the result on window and poll it like the other async checks in this suite.
+   nativeTapFirstListItem();
+   nativeText("Review and share in ScreenNote",true);
+   boolean imported=false;
+   for(int n=0;n<100;n++){
+    String state=js(scenario,"(()=>{const d=document.querySelector('.preview-workspace'),v=d?.querySelector('video'),h=d?.querySelector('#preview-heading');return !!d&&!!v&&!!h&&h.textContent.includes('ScreenNote native recording')&&v.src.startsWith('blob:')})()");
+    if("true".equals(state)){imported=true;break;}Thread.sleep(200);
+   }
+   assertTrue("Native recording was not imported into the private preview/editor workflow",imported);
+   String playback=js(scenario,"(()=>{const v=document.querySelector('.preview-workspace video');return String(!!v)+' '+String(v?.duration||0)+' '+String(v?.readyState||0)})()");
+   System.out.println("NATIVE_PREVIEW "+playback);
+   assertTrue("Imported video metadata was not readable: "+playback,playback.startsWith("true ")&&Double.parseDouble(playback.split(" ")[1])>=5);
    js(scenario,"window.__nf=null;fetch('/__native_recordings/"+id+"').then(async r=>{window.__nf=String(r.ok)+' '+r.headers.get('content-type')+' '+String((await r.blob()).size)}).catch(e=>{window.__nf='fetch failed '+e})");
-   String served="pending";for(int n=0;n<50;n++){served=js(scenario,"window.__nf||'pending'").replace("\"","");if(!"pending".equals(served))break;Thread.sleep(200);}
+   String served="pending";for(int n=0;n<50;n++){served=js(scenario,"window.__nf||'pending'");if(served.startsWith("\""))served=served.substring(1,served.length()-1);if(!"pending".equals(served))break;Thread.sleep(200);}
    System.out.println("NATIVE_IMPORT_FETCH "+served);
    File recorded=new File(new File(context.getFilesDir(),"recordings"),name);
    assertTrue("Native recording not served byte-identically: "+served+" file="+recorded.length(), served.startsWith("true video/mp4 ")&&served.endsWith(" "+recorded.length()));
