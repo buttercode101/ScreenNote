@@ -55,6 +55,42 @@ run_mode() {
   return "$result"
 }
 run_mode phone
+# The aggregate report is overwritten by tablet/landscape runs, where native
+# screen capture is intentionally skipped. Gate the phone report explicitly so
+# a green Android job cannot hide a skipped native recording/import test.
+phone_report="android/emulator-evidence/phone-reports/debug/com.buttercode.mobile.LaunchTest.html"
+if [[ ! -s "$phone_report" ]]; then
+  echo "::error::Phone acceptance report is missing; native capture was not verified."
+  exit 1
+fi
+python3 - "$phone_report" <<'PY'
+from html.parser import HTMLParser
+import re, sys
+
+class Text(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.parts=[]
+    def handle_data(self, data):
+        if data.strip(): self.parts.append(data.strip())
+
+parser=Text()
+with open(sys.argv[1], encoding="utf-8") as report:
+    parser.feed(report.read())
+text=" ".join(parser.parts)
+checks = {
+    "all five phone tests ran": r"\\b5\\s+tests\\b",
+    "zero phone test failures": r"\\b0\\s+failures\\b",
+    "zero phone test skips": r"\\b0\\s+skipped\\b",
+    "native recording import passed": r"nativeRecordingImportsIntoEditor\\s+passed",
+    "one-minute native recording passed": r"nativeScreenRecordingSurvivesOneMinute\\s+passed",
+}
+failed=[label for label, pattern in checks.items() if not re.search(pattern, text, re.I)]
+if failed:
+    print("Phone native capture acceptance failed: " + "; ".join(failed), file=sys.stderr)
+    print(text, file=sys.stderr)
+    raise SystemExit(1)
+print("PASS: phone native recording/import acceptance (5 tests, 0 failures, 0 skips)")
+PY
 adb shell wm size 1600x2560
 adb shell wm density 240
 run_mode tablet
