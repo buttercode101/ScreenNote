@@ -14,6 +14,8 @@
 window.AndroidNative={isNative:true,
  recordScreen:(microphone=true,quality="balanced")=>nativeCall("recordScreen",{microphone:Boolean(microphone),quality:String(quality||"balanced")}),
  openRecordings:()=>nativeCall("openRecordings",{}),
+ captureStatus:()=>nativeCall("captureStatus",{}),
+ stopCapture:()=>nativeCall("stopCapture",{}),
  speak:(text,rate)=>nativeCall('speak',{text:String(text||'').slice(0,3000),rate:Number(rate)||1}).catch(()=>{}),
  stop:()=>nativeCall('stopSpeech',{}).catch(()=>{})};
 window.__ANDROID_APP__=true;
