@@ -3,7 +3,7 @@ on:
   push:
     branches: [android/playstore-prep, main]
   pull_request:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'rebuild/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
