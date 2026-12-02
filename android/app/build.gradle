@@ -8,7 +8,7 @@ android {
  defaultConfig { applicationId 'za.co.buttercode.screennote'; minSdk 26; targetSdk 36; versionCode 4; versionName '0.5.0-internal'; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   buildConfigField 'String','APP_ORIGIN', '"' + screenNoteAppOrigin + '"'
   buildConfigField 'boolean','SCREEN_CAPTURE','true'
-  buildConfigField 'boolean','BUNDLED_OFFLINE','false'
+  buildConfigField 'boolean','BUNDLED_OFFLINE','true'
  }
  buildFeatures { buildConfig true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }
