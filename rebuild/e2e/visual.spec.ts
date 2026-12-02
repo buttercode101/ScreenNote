@@ -84,7 +84,8 @@ test("PWA install metadata and native install prompt work",async({page})=>{
   expect(manifest.start_url).toBe("/");
   expect(manifest.icons).toEqual(expect.arrayContaining([expect.objectContaining({src:"/icon-192.svg",sizes:"192x192"}),expect.objectContaining({src:"/icon-512.svg",sizes:"512x512",purpose:"any maskable"})]));
   const worker=await page.evaluate(async()=>await(await fetch("/sw.js")).text());
-  expect(worker).toContain("screennote-pwa-shell-v5");
+  expect(worker).toContain("screennote-pwa-shell-v6");
+  expect(worker).toContain("await cache.addAll([...APP_SHELL.slice(1), ...assets])");
   await page.evaluate(()=>{
     const event=new Event("beforeinstallprompt",{cancelable:true});
     Object.defineProperty(event,"prompt",{value:async()=>{(window as Window & {__snPrompted?:boolean}).__snPrompted=true;}});
