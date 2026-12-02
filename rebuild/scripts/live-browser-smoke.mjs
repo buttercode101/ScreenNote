@@ -49,7 +49,6 @@ try {
     await creatorContext.setOffline(false);
   }
   const importedHeading = creator.locator(".clip-card h3").first();
-  const importedHeading = creator.locator(".clip-card h3").first();
   try { await importedHeading.waitFor({ timeout: 20000 }); }
   catch (error) {
     await creator.screenshot({ path: path.join(output, "creator-import-failure.png"), fullPage: true });
