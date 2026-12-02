@@ -143,7 +143,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
     String state=js(scenario,"(()=>{const d=document.querySelector('.preview-workspace'),v=d?.querySelector('video'),h=d?.querySelector('#preview-heading');return !!d&&!!v&&!!h&&h.textContent.includes('ScreenNote native recording')&&v.src.startsWith('blob:')})()");
     if("true".equals(state)){imported=true;break;}Thread.sleep(200);
    }
-   assertTrue("Native recording was not imported into the private preview/editor workflow",imported);
+   String importDiagnostics=js(scenario,"JSON.stringify({href:location.href,title:document.title,body:document.body.innerText.slice(0,1200),preview:!!document.querySelector('.preview-workspace'),video:!!document.querySelector('.preview-workspace video')})");
+   System.out.println("NATIVE_IMPORT_DIAGNOSTICS "+importDiagnostics);
+   assertTrue("Native recording was not imported into the private preview/editor workflow: "+importDiagnostics,imported);
    String preview=js(scenario,"(()=>{const d=document.querySelector('.preview-workspace'),v=d?.querySelector('video');return String(!!d)+' '+String(!!v)+' '+String(v?.src.startsWith('blob:'))})()");
    assertEquals("Native file must be imported as a playable local preview source", "true true true", new org.json.JSONTokener(preview).nextValue().toString().replace("\\",""));
    System.out.println("NATIVE_PREVIEW_SOURCE "+preview+" nativeDurationMs="+duration);
