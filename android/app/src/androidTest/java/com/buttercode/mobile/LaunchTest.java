@@ -98,7 +98,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
  }
  private String stopNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
   String name=ScreenRecordingService.activeFileName;
-  js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");nativeText("Stop recording",true);
+  js(scenario,"document.querySelector('.record-controls button.danger').click()");
   for(int n=0;n<60&&ScreenRecordingService.active;n++)Thread.sleep(200);
   assertFalse("Native recorder did not stop",ScreenRecordingService.active);
   assertEquals("true",js(scenario,"(()=>{const w=document.querySelector('.capture-panel .capture-unavailable');return !w||getComputedStyle(w).display==='none'})()"));
