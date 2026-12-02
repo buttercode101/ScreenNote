@@ -98,6 +98,32 @@ test("PWA install metadata and native install prompt work",async({page})=>{
   expect(await page.evaluate(()=>Boolean((window as Window & {__snPrompted?:boolean}).__snPrompted))).toBe(true);
 });
 
+test("Android Chrome keeps PWA installation and never redirects recording to an APK",async({browser})=>{
+  const context=await browser.newContext({userAgent:"Mozilla/5.0 (Linux; Android 16; SM-A256E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"});
+  const page=await context.newPage();
+  await page.addInitScript(()=>{
+    const mediaDevices={getUserMedia:navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices),enumerateDevices:navigator.mediaDevices?.enumerateDevices?.bind(navigator.mediaDevices)};
+    Object.defineProperty(mediaDevices,"getDisplayMedia",{value:undefined});
+    Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:mediaDevices});
+  });
+  await page.goto("/");
+  await page.evaluate(()=>{
+    const event=new Event("beforeinstallprompt",{cancelable:true});
+    Object.defineProperty(event,"prompt",{value:async()=>{(window as Window & {__snAndroidPrompted?:boolean}).__snAndroidPrompted=true;}});
+    Object.defineProperty(event,"userChoice",{value:Promise.resolve({outcome:"accepted",platform:"test"})});
+    window.dispatchEvent(event);
+  });
+  const install=page.getByRole("button",{name:"Install ScreenNote"});
+  await expect(install).toBeVisible();
+  await install.click();
+  expect(await page.evaluate(()=>Boolean((window as Window & {__snAndroidPrompted?:boolean}).__snAndroidPrompted))).toBe(true);
+  await expect(page.getByRole("button",{name:/Screen recording unavailable/i})).toBeVisible();
+  const before=page.url();
+  expect(before).not.toContain("intent://");
+  await expect(page.getByRole("button",{name:/Screen recording unavailable/i})).toBeDisabled();
+  await context.close();
+});
+
 test("independent React workspace is contained at 13 widths, short landscape heights and light/dark",async({page})=>{
   await page.goto("/");
   await expect(page.getByRole("heading",{level:1,name:/Make it clear/i})).toBeVisible();
