@@ -193,8 +193,9 @@ function App() {
   async function start() {
     setMessage("");
     if (isAndroidBrowser && !navigator.mediaDevices?.getDisplayMedia) {
-      const fallback = encodeURIComponent("https://play.google.com/store/apps/details?id=za.co.buttercode.screennote");
-      const intent = `intent://record?mic=${mic ? "1" : "0"}&quality=${quality}#Intent;scheme=screennote;package=za.co.buttercode.screennote;S.browser_fallback_url=${fallback};end`;
+      // Keep the Chrome-installed PWA in place when the native recorder is not installed.
+      // If the internal Android app is installed, the intent opens its native MediaProjection flow.
+      const intent = `intent://record?mic=${mic ? "1" : "0"}&quality=${quality}#Intent;scheme=screennote;package=za.co.buttercode.screennote;end`;
       window.location.assign(intent);
       return;
     }
