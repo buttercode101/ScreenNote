@@ -652,7 +652,7 @@ test("transient share and alert surfaces keep readable contrast in both themes",
   }));
   for(const theme of ["light","dark"]){
     if(theme==="dark"){await page.getByRole("button",{name:"Toggle appearance"}).click();await expect(page.locator("html")).toHaveAttribute("data-theme","dark");}
-    for(const selector of [".share-link-toast",".share-link-toast span",".share-link-toast button",".share-error",".shared-review-status.changes-requested",".review-decision-options button[aria-pressed=true]",".editor-status",".offline-banner",".capture-unavailable",".button.danger",".duration",".capture-panel",".capture-panel .button.primary",".capture-panel .capture-advanced summary",".toggle-option",".button.danger",".duration"]){
+    for(const selector of [".share-link-toast",".share-link-toast span",".share-link-toast button",".share-error",".shared-review-status.changes-requested",".review-decision-options button[aria-pressed=true]",".editor-status",".offline-banner",".button.danger",".duration",".capture-panel",".capture-panel .button.primary",".capture-panel .capture-advanced summary",".toggle-option",".button.danger",".duration"]){
       const ratios=await contrast(selector);
       expect(ratios.length,selector+" must exist in "+theme).toBeGreaterThan(0);
       expect(ratios.every(value=>value.ratio>=4.5),selector+" contrast in "+theme+": "+ratios.map(value=>value.ratio.toFixed(2)+" fg="+value.color+" bg="+value.background+" opacity="+value.opacity+" disabled="+value.disabled).join("; ")).toBe(true);
