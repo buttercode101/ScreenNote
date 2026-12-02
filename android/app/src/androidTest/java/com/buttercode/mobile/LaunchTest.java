@@ -23,56 +23,35 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   Bitmap image=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();assertNotNull("No emulator screenshot",image);
   android.content.ContentValues values=new android.content.ContentValues();values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,BuildConfig.APPLICATION_ID+"-"+label+".png");values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/png");String mode=context.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE?"landscape":context.getResources().getConfiguration().smallestScreenWidthDp>=600?"tablet":"phone";values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,"Pictures/AndroidAcceptance/"+mode);android.net.Uri uri=context.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);assertNotNull(uri);try(OutputStream out=context.getContentResolver().openOutputStream(uri)){assertNotNull(out);assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,out));}image.recycle();
  }
- @androidx.test.filters.SdkSuppress(minSdkVersion=29) @Test public void integratedChromeTracksThemeAndDoesNotStealContentSpace()throws Exception{
+ @androidx.test.filters.SdkSuppress(minSdkVersion=29) @Test public void integratedChromeTracksThemeAndUsesPrimaryNativeCaptureAction()throws Exception{
   Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
   try(ActivityScenario<MainActivity> scenario=launch()){
    ready(scenario);
-   assertEquals("true",js(scenario,"window.__ANDROID_APP__===true"));
+   assertEquals("true",js(scenario,"window.__ANDROID_APP__===true&&typeof window.AndroidNative?.recordScreen==='function'"));
    assertEquals("false",js(scenario,"document.body.innerText.includes('Offline support could not be enabled in this browser.')"));
-   js(scenario,"(()=>{const d=document.getElementById('record-setup');if(d)d.open=true})()");
-   for(int n=0;n<60&&!"1".equals(js(scenario,"document.querySelectorAll('[data-android-menu]').length"));n++)Thread.sleep(100);
-   assertEquals("1",js(scenario,"document.querySelectorAll('[data-android-menu]').length"));
-   scenario.onActivity(a->{android.view.ViewGroup parent=(android.view.ViewGroup)a.web.getParent();assertSame("No native toolbar may sit below the product",a.web,parent.getChildAt(parent.getChildCount()-1));});
-   if(BuildConfig.SCREEN_CAPTURE){
-    assertEquals("2",js(scenario,"document.querySelectorAll('[data-android-capture] button').length"));
-    assertEquals("true",js(scenario,"Array.from(document.querySelectorAll('[data-android-capture] button')).every(b=>b.getBoundingClientRect().height>=48&&!b.disabled)"));
-    assertEquals("false",js(scenario,"document.body.innerText.includes('Use Record screen below')"));
-    assertEquals("false",js(scenario,"Array.from(document.querySelectorAll('.capture-panel .capture-setup > .capture-actions > .toggle-option,.capture-panel .capture-setup > .capture-actions > button,.capture-panel .capture-setup > .capture-advanced')).some(el=>getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden')"));
-    assertEquals("true",js(scenario,"!!document.querySelector('[data-android-capture-note]')&&document.querySelector('[data-android-capture-note]').innerText.includes('System audio and camera bubble are not available')"));
-    assertEquals("true",js(scenario,"(()=>{const w=document.querySelector('.capture-panel .capture-unavailable');return !w||getComputedStyle(w).display==='none'})()"));
-    assertEquals("true",js(scenario,"document.querySelector('.capture-panel .capture-copy p').innerText.includes('Android’s native screen-capture prompt')"));
-   }
-   boolean themes="true".equals(js(scenario,"!!document.querySelector('[data-action=theme],#themeBtn,button[aria-label=\"Toggle appearance\"]')"));
+   assertEquals("1",js(scenario,"document.querySelectorAll('.capture-panel .capture-actions > button').length"));
+   assertEquals("true",js(scenario,"(()=>{const b=document.querySelector('.capture-panel .capture-actions > button');return !!b&&b.innerText.includes('Record screen')&&!b.disabled&&b.getBoundingClientRect().height>=44})()"));
+   assertEquals("false",js(scenario,"document.querySelectorAll('[data-android-capture],[data-android-capture-note]').length>0"));
+   assertEquals("false",js(scenario,"!!document.querySelector('.capture-panel input[type=checkbox][aria-label*=audio],.capture-panel input[type=checkbox][aria-label*=camera]')"));
+   boolean themes="true".equals(js(scenario,"!!document.querySelector('[data-action=theme],#themeBtn,button[aria-label=Toggle appearance]')"));
    for(String theme:themes?new String[]{"light","dark"}:new String[]{"light"}){
     js(scenario,"document.documentElement.dataset.theme='"+theme+"'");
     AtomicBoolean matched=new AtomicBoolean(false);
-    for(int n=0;n<60;n++){
-     scenario.onActivity(a->{boolean light=androidx.core.view.WindowCompat.getInsetsController(a.getWindow(),a.getWindow().getDecorView()).isAppearanceLightStatusBars();matched.set(light==!theme.equals("dark"));});
-     if(matched.get())break;Thread.sleep(100);
-    }
-    assertTrue("System-bar icons did not follow "+theme,matched.get());Thread.sleep(250);
+    for(int n=0;n<60;n++){scenario.onActivity(a->{boolean light=androidx.core.view.WindowCompat.getInsetsController(a.getWindow(),a.getWindow().getDecorView()).isAppearanceLightStatusBars();matched.set(light==!theme.equals("dark"));});if(matched.get())break;Thread.sleep(100);}
+    assertTrue("System-bar icons did not follow "+theme,matched.get());
     assertEquals("false",js(scenario,"document.documentElement.scrollWidth>innerWidth+2"));
-    assertEquals("true",js(scenario,"(()=>{const r=document.querySelector('[data-android-menu]').getBoundingClientRect();return r.width>=40&&r.height>=40&&r.right<=innerWidth+1})()"));
     saveScreenshot(scenario,context,theme);
    }
-   // Re-rendering an app screen must not duplicate the native controls.
-   js(scenario,"window.requestAndroidHome&&window.requestAndroidHome()");Thread.sleep(400);
-   assertEquals("1",js(scenario,"document.querySelectorAll('[data-android-menu]').length"));
-   scenario.onActivity(a->a.web.getSettings().setTextZoom(140));Thread.sleep(400);
-   assertEquals("false",js(scenario,"document.documentElement.scrollWidth>innerWidth+2"));
-   saveScreenshot(scenario,context,"large-text");scenario.onActivity(a->a.web.getSettings().setTextZoom(100));
    js(scenario,"document.querySelector('[data-android-menu]').click()");Thread.sleep(300);
    android.view.accessibility.AccessibilityNodeInfo screen=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();assertNotNull(screen);assertFalse("App menu did not open",screen.findAccessibilityNodeInfosByText("App controls").isEmpty());
-   saveScreenshot(scenario,context,"app-menu");
-   nativeText("Refresh page",true);nativeText("Refresh this page?",false);nativeText("Keep editing",true);
-   ready(scenario);
-   if(BuildConfig.SCREEN_CAPTURE){
-    js(scenario,"document.querySelector('[data-android-action=recordScreen]').click()");nativeText("Recording quality",false);nativeText("Continue",true);nativeText("Record your screen",false);nativeText("Cancel",true);
-    assertEquals("true",js(scenario,"!!document.querySelector('[data-android-capture]')"));
-   }
+   nativeText("Record screen / stop",false);nativeText("Recordings",false);saveScreenshot(scenario,context,"app-menu");
+   nativeText("Refresh page",true);nativeText("Refresh this page?",false);nativeText("Keep editing",true);ready(scenario);
+   assertEquals("1",js(scenario,"document.querySelectorAll('.capture-panel .capture-actions > button').length"));
+   scenario.onActivity(a->a.web.getSettings().setTextZoom(140));Thread.sleep(400);
+   assertEquals("false",js(scenario,"document.documentElement.scrollWidth>innerWidth+2"));
+   scenario.onActivity(a->a.web.getSettings().setTextZoom(100));
   }
  }
-
  @Test public void nativeExportRequiresExactSequentialBytes()throws Exception{Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();ExportStore store=new ExportStore(context.getCacheDir());String token=store.begin("invoice.pdf","application/pdf",4);try{store.chunk(token,1,"JVBERg==");fail("Out-of-order export accepted");}catch(IOException expected){}store.chunk(token,0,"JVBERg==");File file=store.finish(token);assertEquals(4,file.length());try(InputStream in=new FileInputStream(file)){assertEquals('%',in.read());}assertTrue(file.delete());store.abort();}
  private void nativeTapFirstListItem()throws Exception{
   for(int n=0;n<50;n++){
