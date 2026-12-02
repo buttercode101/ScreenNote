@@ -66,7 +66,7 @@ function App() {
   const [bubbleY, setBubbleY] = useState(.69);
   const bubbleFootprint = cameraBubbleFootprint(bubbleSize);
   const [countdown, setCountdown] = useState(0);
-  const [captureSupported, setCaptureSupported] = useState(true);
+  const [captureSupported, setCaptureSupported] = useState(() => (window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true || Boolean(navigator.mediaDevices?.getDisplayMedia));
   const countdownTimer = useRef<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -114,7 +114,6 @@ function App() {
   };
   useEffect(() => { refresh().catch(() => setMessage("Your browser's local storage is unavailable.")); }, []);
   const isNativeAndroid = (window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true;
-  useEffect(() => { setCaptureSupported(isNativeAndroid || Boolean(navigator.mediaDevices?.getDisplayMedia)); }, [isNativeAndroid]);
   async function refreshStorageInfo() {
     try {
       if (!navigator.storage?.estimate) { setStorageEstimate(null); setPersistentStorage(null); return; }
