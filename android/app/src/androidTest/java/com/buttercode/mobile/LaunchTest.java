@@ -52,6 +52,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    scenario.onActivity(a->a.web.getSettings().setTextZoom(100));
   }
  }
+ @Test public void androidBuildTargetsBundledCloudflareApp()throws Exception{assertEquals("https://screennote-dev.buttercoder-dev.workers.dev",BuildConfig.APP_ORIGIN);assertTrue(BuildConfig.BUNDLED_OFFLINE);assertTrue(BuildConfig.SCREEN_CAPTURE);}
  @Test public void nativeExportRequiresExactSequentialBytes()throws Exception{Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();ExportStore store=new ExportStore(context.getCacheDir());String token=store.begin("invoice.pdf","application/pdf",4);try{store.chunk(token,1,"JVBERg==");fail("Out-of-order export accepted");}catch(IOException expected){}store.chunk(token,0,"JVBERg==");File file=store.finish(token);assertEquals(4,file.length());try(InputStream in=new FileInputStream(file)){assertEquals('%',in.read());}assertTrue(file.delete());store.abort();}
  private void nativeTapFirstListItem()throws Exception{
   for(int n=0;n<50;n++){
