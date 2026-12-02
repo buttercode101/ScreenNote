@@ -69,6 +69,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   fail("No native recording row was available to open.");
  }
  private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");completeNativeConsent(scenario,context);}
+ private void startNativeRecordingOffline(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
+  ready(scenario);
+  scenario.onActivity(a->{a.web.getSettings().setBlockNetworkLoads(true);a.web.reload();});
+  boolean readyOffline=false;
+  for(int n=0;n<80;n++){String state=js(scenario,"document.readyState==='complete'&&!!document.querySelector('.capture-panel .capture-actions > button')&&window.__ANDROID_APP__===true&&typeof window.AndroidNative?.recordScreen==='function'");if("true".equals(state)){readyOffline=true;break;}Thread.sleep(250);}
+  assertTrue("Packaged PWA did not boot with network blocked and native capture bridge available",readyOffline);
+  context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();
+  js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");
+  completeNativeConsent(scenario,context);
+ }
  private void completeNativeConsent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
   boolean consent=false;
   for(int n=0;n<50&&!consent;n++){
@@ -105,7 +115,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   android.content.res.Configuration cfg=context.getResources().getConfiguration();
   org.junit.Assume.assumeTrue("Long native capture runs once, in phone portrait mode",cfg.smallestScreenWidthDp<600&&cfg.orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT);
   try(ActivityScenario<MainActivity> scenario=launch()){
-   startNativeRecording(scenario,context);
+   startNativeRecordingOffline(scenario,context);
    String name=ScreenRecordingService.activeFileName;
    // Real elapsed capture on the emulator. No synthetic MediaRecorder or file-size mocks.
    Thread.sleep(65000);assertTrue("Recorder stopped before 65 seconds",ScreenRecordingService.active);
@@ -120,7 +130,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   android.content.res.Configuration cfg=context.getResources().getConfiguration();
   org.junit.Assume.assumeTrue("Native import runs once, in phone portrait mode",cfg.smallestScreenWidthDp<600&&cfg.orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT);
   try(ActivityScenario<MainActivity> scenario=launch()){
-   startNativeRecording(scenario,context);
+   startNativeRecordingOffline(scenario,context);
    // Short clip for import: decoding a 65s H.264 stream on the swiftshader
    // emulator can kill the WebView renderer before the player reports duration.
    Thread.sleep(6000);assertTrue("Recorder stopped before 6 seconds",ScreenRecordingService.active);
