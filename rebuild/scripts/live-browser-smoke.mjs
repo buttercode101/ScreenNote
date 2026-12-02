@@ -22,7 +22,33 @@ try {
   creator.on("response", response => { if (response.status() >= 400 && new URL(response.url()).origin === origin) console.error("[live browser HTTP]", response.status(), response.url()); });
   await creator.goto(base, { waitUntil: "domcontentloaded" });
   await creator.getByRole("heading", { name: /Make it clear/i }).waitFor();
-  await creator.locator('input[type="file"]').first().setInputFiles(sample);
+  const pwa = await creator.evaluate(async () => {
+    const manifest = await (await fetch("/manifest.webmanifest")).json();
+    await navigator.serviceWorker.ready;
+    return { manifest, controlled: Boolean(navigator.serviceWorker.controller) };
+  });
+  assert.equal(pwa.manifest.display, "standalone", "live PWA must retain standalone install metadata");
+  assert.equal(pwa.manifest.start_url, "/", "live PWA must launch at its app root");
+  assert.ok(pwa.manifest.icons.some(icon => icon.sizes === "192x192"), "live PWA must provide a 192px install icon");
+  assert.ok(pwa.manifest.icons.some(icon => icon.sizes === "512x512"), "live PWA must provide a 512px install icon");
+  await creator.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 10000 });
+  await creatorContext.setOffline(true);
+  try {
+    await creator.reload({ waitUntil: "domcontentloaded" });
+    await creator.getByRole("heading", { name: /Make it clear/i }).waitFor({ timeout: 15000 });
+    await creator.locator('input[type="file"]').first().setInputFiles(sample);
+    const importedHeading = creator.locator(".clip-card h3").first();
+    await importedHeading.waitFor({ timeout: 20000 });
+    assert.match((await importedHeading.textContent() || ""), /sample/i, "PWA must import a local recording while offline");
+    await creator.getByRole("button", { name: /Preview/i }).click();
+    await creator.locator(".preview-workspace video").waitFor();
+    await creator.getByRole("button", { name: /Open editor/i }).click();
+    await creator.locator(".editor-workspace").waitFor();
+    await creator.getByRole("button", { name: "Close editor" }).click();
+  } finally {
+    await creatorContext.setOffline(false);
+  }
+  const importedHeading = creator.locator(".clip-card h3").first();
   const importedHeading = creator.locator(".clip-card h3").first();
   try { await importedHeading.waitFor({ timeout: 20000 }); }
   catch (error) {
