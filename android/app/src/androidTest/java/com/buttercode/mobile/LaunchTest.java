@@ -80,6 +80,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   Thread.sleep(300);
   assertEquals("Microphone should be off for the offline native capture acceptance path","false",js(scenario,"document.querySelector('.capture-panel .capture-actions input[type=checkbox]').checked"));
   js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");
+  boolean nativeRequested=false;
+  for(int n=0;n<40;n++){if("true".equals(js(scenario,"window.__SN_RECORD_CLICKED__===true&&window.__SN_NATIVE_REQUESTED__===true"))){nativeRequested=true;break;}Thread.sleep(100);}
+  assertTrue("Record button did not dispatch the native capture request",nativeRequested);
   completeNativeConsent(scenario,context);
  }
  private void completeNativeConsent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
