@@ -9,8 +9,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
  private ExportStore exports;private final ExecutorService files=Executors.newSingleThreadExecutor();
  private ValueCallback<Uri[]> chooser;private Uri cameraUri;private File saveFile;private String saveMime;
  private static final int PICK=10,CAMERA=11,SAVE=12,MIC=13,PROJECTION=14;
+ private boolean pendingNativeCapture,pendingNativeMic=true;private String pendingNativeQuality="balanced";
  private boolean microphone;private final String origin=BuildConfig.APP_ORIGIN;
- @Override public void onCreate(Bundle state){super.onCreate(state);exports=new ExportStore(getCacheDir());
+ @Override public void onCreate(Bundle state){super.onCreate(state);readNativeCaptureIntent(getIntent());exports=new ExportStore(getCacheDir());
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(getSharedPreferences("chrome",MODE_PRIVATE).getInt("background",Color.rgb(247,246,242)));
   androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()|androidx.core.view.WindowInsetsCompat.Type.displayCutout()),ime=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());v.setPadding(bars.left,bars.top,bars.right,Math.max(bars.bottom,ime.bottom));return androidx.core.view.WindowInsetsCompat.CONSUMED;});
@@ -44,7 +45,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){return localResponse(request.getUrl());}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){Uri uri=request.getUrl();if(OriginPolicy.trusted(uri.toString(),origin))return false;if(!request.isForMainFrame())return true;external(uri);return true;}
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){progress.setVisibility(View.VISIBLE);failure.setVisibility(View.GONE);retry.setVisibility(View.GONE);}
-   @Override public void onPageFinished(WebView view,String url){progress.setVisibility(View.GONE);}
+   @Override public void onPageFinished(WebView view,String url){progress.setVisibility(View.GONE);consumeNativeCaptureIntent();}
    @Override public void onReceivedSslError(WebView view,android.webkit.SslErrorHandler handler,android.net.http.SslError error){handler.cancel();showFailure("The secure connection could not be verified. Check your connection and retry.");}
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())showFailure("This page could not open. Your saved local data is kept. Check your connection, then tap Try again.");}
   });
@@ -61,6 +62,9 @@ public class MainActivity extends androidx.activity.ComponentActivity {
   getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){@Override public void handleOnBackPressed(){web.evaluateJavascript("typeof window.handleAndroidBack==='function'&&!!window.handleAndroidBack()",handled->{if("true".equals(handled))return;if(web.canGoBack())web.goBack();else{setEnabled(false);getOnBackPressedDispatcher().onBackPressed();setEnabled(true);}});}});
   if(state==null){String path="/";Uri deep=getIntent().getData();if(deep!=null&&OriginPolicy.trusted(deep.toString(),origin))path=deep.getEncodedPath()+(deep.getEncodedQuery()==null?"":"?"+deep.getEncodedQuery())+(deep.getEncodedFragment()==null?"":"#"+deep.getEncodedFragment());web.loadUrl(origin+path);}else web.restoreState(state);
  }
+ private boolean readNativeCaptureIntent(Intent intent){Uri uri=intent==null?null:intent.getData();if(uri==null||!"screennote".equals(uri.getScheme())||!"record".equals(uri.getHost()))return false;pendingNativeCapture=true;pendingNativeMic=!"0".equals(uri.getQueryParameter("mic"));String requested=uri.getQueryParameter("quality");pendingNativeQuality=Set.of("saver","balanced","clear").contains(requested)?requested:"balanced";return true;}
+ private void consumeNativeCaptureIntent(){if(!pendingNativeCapture||!BuildConfig.SCREEN_CAPTURE)return;pendingNativeCapture=false;chooseRecording(pendingNativeMic,pendingNativeQuality);}
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(readNativeCaptureIntent(intent)){if(web!=null&&web.getProgress()>=100)consumeNativeCaptureIntent();else if(web!=null)web.reload();}}
  private void post(JavaScriptReplyProxy reply,JSONObject data){runOnUiThread(()->{if(!isFinishing()&&web!=null&&OriginPolicy.trusted(web.getUrl(),origin)){try{reply.postMessage(data.toString());}catch(IllegalStateException ignored){/* The source document was closed. */}}});}
  protected AlertDialog.Builder dialog(){return new AlertDialog.Builder(new android.view.ContextThemeWrapper(this,shellDark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert));}
  private void applyChrome(boolean dark,int background){
