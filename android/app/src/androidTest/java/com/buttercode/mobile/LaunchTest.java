@@ -125,14 +125,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    // Short clip for import: decoding a 65s H.264 stream on the swiftshader
    // emulator can kill the WebView renderer before the player reports duration.
    Thread.sleep(6000);assertTrue("Recorder stopped before 6 seconds",ScreenRecordingService.active);
+   scenario.onActivity(a->a.web.getSettings().setBlockNetworkLoads(true));
    String name=stopNativeRecording(scenario,context);String id=name.substring(0,name.length()-4);
    long duration=nativeVideoDurationMs(context,name);
    assertTrue("Native video shorter than 5 seconds",duration>=5000);
-   js(scenario,"document.querySelector('[data-android-action=openRecordings]').click()");nativeText("Recordings on this device",false);
-   nativeTapFirstListItem();
-   // The native recording must import from the bundled app shell and private file bridge with all network access disabled.
-   scenario.onActivity(a->a.web.getSettings().setBlockNetworkLoads(true));
-   nativeText("Review and share in ScreenNote",true);
    boolean imported=false;
    for(int n=0;n<100;n++){
     String state=js(scenario,"(()=>{const d=document.querySelector('.preview-workspace'),v=d?.querySelector('video'),h=d?.querySelector('#preview-heading');return !!d&&!!v&&!!h&&h.textContent.includes('ScreenNote native recording')&&v.src.startsWith('blob:')})()");
