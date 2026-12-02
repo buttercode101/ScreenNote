@@ -69,8 +69,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   fail("No native recording row was available to open.");
  }
  private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
-  ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();js(scenario,"(()=>{const d=document.getElementById('record-setup');if(d)d.open=true;document.querySelector('[data-android-action=recordScreen]').click()})()");
-  nativeText("Recording quality",false);nativeText("Continue",true);nativeText("Screen only",true);
+  ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();
+  js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");
   // Read the actual system dialog. Android 15 offers a scope selector; choose the entire test screen.
   boolean consent=false;
   for(int n=0;n<50&&!consent;n++){
@@ -89,7 +89,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
  }
  private String stopNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
   String name=ScreenRecordingService.activeFileName;
-  js(scenario,"document.querySelector('[data-android-action=recordScreen]').click()");nativeText("Stop recording",true);
+  js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");nativeText("Stop recording",true);
   for(int n=0;n<60&&ScreenRecordingService.active;n++)Thread.sleep(200);
   assertFalse("Native recorder did not stop",ScreenRecordingService.active);
   assertEquals("true",js(scenario,"(()=>{const w=document.querySelector('.capture-panel .capture-unavailable');return !w||getComputedStyle(w).display==='none'})()"));
