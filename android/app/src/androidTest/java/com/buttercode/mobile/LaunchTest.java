@@ -68,10 +68,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   }
   fail("No native recording row was available to open.");
  }
- private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
-  ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();
-  js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");
-  // Read the actual system dialog. Android 15 offers a scope selector; choose the entire test screen.
+ private ActivityScenario<MainActivity> launchNativeCaptureIntent(Context context){context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();Intent intent=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("screennote://record?mic=0&quality=balanced"));intent.setClass(context,ScreenNoteActivity.class);android.content.pm.ResolveInfo resolved=context.getPackageManager().resolveActivity(intent,PackageManager.MATCH_DEFAULT_ONLY);assertNotNull("Recording deep link must resolve to the native app",resolved);assertEquals(context.getPackageName(),resolved.activityInfo.packageName);return ActivityScenario.launch(intent);}
+ private void startNativeRecordingFromIntent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{ready(scenario);completeNativeConsent(scenario,context);}
+ private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");completeNativeConsent(scenario,context);}
+ private void completeNativeConsent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
   boolean consent=false;
   for(int n=0;n<50&&!consent;n++){
    android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
@@ -83,7 +83,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    }
    if(!consent)Thread.sleep(200);
   }
-  if(!consent){saveScreenshot(scenario,context,"capture-consent-blocked");android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();System.out.println("CAPTURE_CONSENT_UI "+nativeTree(root));}assertTrue("Native screen-sharing consent was not completed",consent);
+  if(!consent){saveScreenshot(scenario,context,"capture-consent-blocked");android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();System.out.println("CAPTURE_CONSENT_UI "+nativeTree(root));}
+  assertTrue("Native screen-sharing consent was not completed",consent);
   for(int n=0;n<60&&!ScreenRecordingService.active;n++)Thread.sleep(200);
   assertTrue("Native recorder did not start",ScreenRecordingService.active);
  }
@@ -105,8 +106,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
   android.content.res.Configuration cfg=context.getResources().getConfiguration();
   org.junit.Assume.assumeTrue("Long native capture runs once, in phone portrait mode",cfg.smallestScreenWidthDp<600&&cfg.orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT);
-  try(ActivityScenario<MainActivity> scenario=launch()){
-   startNativeRecording(scenario,context);
+  try(ActivityScenario<MainActivity> scenario=launchNativeCaptureIntent(context)){
+   startNativeRecordingFromIntent(scenario,context);
    String name=ScreenRecordingService.activeFileName;
    // Real elapsed capture on the emulator. No synthetic MediaRecorder or file-size mocks.
    Thread.sleep(65000);assertTrue("Recorder stopped before 65 seconds",ScreenRecordingService.active);
