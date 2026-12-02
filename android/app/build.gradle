@@ -1,5 +1,6 @@
 plugins { id 'com.android.application' }
-def screenNoteAppOrigin = providers.gradleProperty('screenNoteAppOrigin').orElse('https://screennote-woad.vercel.app').get()
+def screenNoteAppOrigin = providers.gradleProperty('screenNoteAppOrigin').orElse(providers.environmentVariable('SCREENNOTE_APP_ORIGIN')).orElse('https://screennote-woad.vercel.app').get()
+println("ScreenNote Android APP_ORIGIN: ${screenNoteAppOrigin}")
 def screenNoteOriginUri = new java.net.URI(screenNoteAppOrigin)
 if (screenNoteOriginUri.scheme != 'https' || !screenNoteOriginUri.host || screenNoteOriginUri.rawPath != '' || screenNoteOriginUri.rawQuery != null || screenNoteOriginUri.rawFragment != null || screenNoteOriginUri.userInfo != null) throw new GradleException('screenNoteAppOrigin must be a bare HTTPS origin without path, query, fragment or credentials.')
 android {
