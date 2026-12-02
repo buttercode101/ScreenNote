@@ -3,7 +3,7 @@ import android.app.*;import android.os.*;import android.content.*;import android
 
 /** User-started capture only. START_NOT_STICKY: never record again without new consent. */
 public class ScreenRecordingService extends Service {
- public static final String STOP="com.buttercode.mobile.STOP_CAPTURE";public static volatile boolean active=false;public static volatile String activeFileName="";
+ public static final String STOP="com.buttercode.mobile.STOP_CAPTURE",SAVED="com.buttercode.mobile.RECORDING_SAVED";public static volatile boolean active=false;public static volatile String activeFileName="";
  private MediaProjection projection;private MediaRecorder recorder;private VirtualDisplay display;private File output;private boolean recording=false,finishing=false;
  @Override public IBinder onBind(Intent intent){return null;}
  @Override public int onStartCommand(Intent intent,int flags,int startId){
@@ -25,7 +25,7 @@ public class ScreenRecordingService extends Service {
   }catch(Exception e){finish();getSharedPreferences("capture",MODE_PRIVATE).edit().putString("error","Recording could not start. Try again with a fresh screen-sharing permission.").apply();}
   return START_NOT_STICKY;
  }
- private synchronized void finish(){if(finishing)return;finishing=true;boolean saved=false;try{if(recording){recorder.stop();saved=output!=null&&output.length()>0;}}catch(RuntimeException ignored){}recording=false;active=false;activeFileName="";if(display!=null){display.release();display=null;}if(recorder!=null){try{recorder.release();}catch(RuntimeException ignored){}recorder=null;}if(projection!=null){MediaProjection p=projection;projection=null;p.stop();}if(output!=null&&!saved)output.delete();if(saved)getSharedPreferences("capture",MODE_PRIVATE).edit().putString("latest",output.getName()).apply();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+ private synchronized void finish(){if(finishing)return;finishing=true;boolean saved=false;try{if(recording){recorder.stop();saved=output!=null&&output.length()>0;}}catch(RuntimeException ignored){}recording=false;active=false;activeFileName="";if(display!=null){display.release();display=null;}if(recorder!=null){try{recorder.release();}catch(RuntimeException ignored){}recorder=null;}if(projection!=null){MediaProjection p=projection;projection=null;p.stop();}if(output!=null&&!saved)output.delete();if(saved){String name=output.getName();getSharedPreferences("capture",MODE_PRIVATE).edit().putString("latest",name).apply();sendBroadcast(new Intent(SAVED).setPackage(getPackageName()).putExtra("file",name));}stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
  @Override public void onDestroy(){finish();super.onDestroy();}
  @Override public void onTaskRemoved(Intent intent){finish();super.onTaskRemoved(intent);}
 }
