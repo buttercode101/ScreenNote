@@ -114,6 +114,7 @@ function App() {
   };
   useEffect(() => { refresh().catch(() => setMessage("Your browser's local storage is unavailable.")); }, []);
   const isNativeAndroid = (window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true;
+  (window as Window & { __SN_NATIVE_CAPTURE_ENABLED__?: boolean }).__SN_NATIVE_CAPTURE_ENABLED__ = isNativeAndroid;
   useEffect(() => {
     if (!isNativeAndroid) return;
     const native = (window as Window & { AndroidNative?: { captureStatus?: () => Promise<{ active: boolean; elapsedSeconds: number }> } }).AndroidNative;
