@@ -114,8 +114,7 @@ function App() {
   };
   useEffect(() => { refresh().catch(() => setMessage("Your browser's local storage is unavailable.")); }, []);
   const isNativeAndroid = (window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true;
-  const isAndroidBrowser = /android/i.test(navigator.userAgent) && !isNativeAndroid;
-  useEffect(() => { setCaptureSupported(isNativeAndroid || isAndroidBrowser || Boolean(navigator.mediaDevices?.getDisplayMedia)); }, [isNativeAndroid, isAndroidBrowser]);
+  useEffect(() => { setCaptureSupported(isNativeAndroid || Boolean(navigator.mediaDevices?.getDisplayMedia)); }, [isNativeAndroid]);
   async function refreshStorageInfo() {
     try {
       if (!navigator.storage?.estimate) { setStorageEstimate(null); setPersistentStorage(null); return; }
@@ -187,18 +186,11 @@ function App() {
     }
   }
 
-  const showInstallButton = !installed && (Boolean(installPrompt) || isIosBrowser) && !isAndroidBrowser;
+  const showInstallButton = !installed && (Boolean(installPrompt) || isIosBrowser);
   const visibleClips = useMemo(() => clips.filter((clip) => clip.title.toLowerCase().includes(query.toLowerCase())), [clips, query]);
 
   async function start() {
     setMessage("");
-    if (isAndroidBrowser && !navigator.mediaDevices?.getDisplayMedia) {
-      // Keep the Chrome-installed PWA in place when the native recorder is not installed.
-      // If the internal Android app is installed, the intent opens its native MediaProjection flow.
-      const intent = `intent://record?mic=${mic ? "1" : "0"}&quality=${quality}#Intent;scheme=screennote;package=za.co.buttercode.screennote;end`;
-      window.location.assign(intent);
-      return;
-    }
     if (isNativeAndroid) {
       const native = (window as Window & { AndroidNative?: { recordScreen?: (microphone: boolean, quality: QualityPreset) => Promise<unknown> } }).AndroidNative;
       if (!native?.recordScreen) { setMessage("Native screen capture is unavailable in this build."); return; }
