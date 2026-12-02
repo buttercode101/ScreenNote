@@ -68,7 +68,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   }
   fail("No native recording row was available to open.");
  }
- private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");completeNativeConsent(scenario,context);}
+ private void startNativeRecording(ActivityScenario<MainActivity> scenario,Context context)throws Exception{ready(scenario);context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click()})()");Thread.sleep(300);js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");completeNativeConsent(scenario,context);}
  private void startNativeRecordingOffline(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
   ready(scenario);
   scenario.onActivity(a->{a.web.getSettings().setBlockNetworkLoads(true);a.web.reload();});
@@ -76,7 +76,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   for(int n=0;n<80;n++){String state=js(scenario,"document.readyState==='complete'&&!!document.querySelector('.capture-panel .capture-actions > button')&&window.__ANDROID_APP__===true&&typeof window.AndroidNative?.recordScreen==='function'");if("true".equals(state)){readyOffline=true;break;}Thread.sleep(250);}
   assertTrue("Packaged PWA did not boot with network blocked and native capture bridge available",readyOffline);
   context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();
-  js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click();document.querySelector('.capture-panel .capture-actions > button').click()})()");
+  js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click()})()");
+  Thread.sleep(300);
+  assertEquals("Microphone should be off for the offline native capture acceptance path","false",js(scenario,"document.querySelector('.capture-panel .capture-actions input[type=checkbox]').checked"));
+  js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");
   completeNativeConsent(scenario,context);
  }
  private void completeNativeConsent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
