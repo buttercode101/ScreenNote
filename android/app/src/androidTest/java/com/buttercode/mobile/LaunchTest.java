@@ -32,7 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    assertEquals("1",js(scenario,"document.querySelectorAll('.capture-panel .capture-actions > button').length"));
    assertEquals("true",js(scenario,"(()=>{const b=document.querySelector('.capture-panel .capture-actions > button');return !!b&&b.innerText.includes('Record screen')&&!b.disabled&&b.getBoundingClientRect().height>=44})()"));
    assertEquals("false",js(scenario,"document.querySelectorAll('[data-android-capture],[data-android-capture-note]').length>0"));
-   assertEquals("false",js(scenario,"!!document.querySelector('.capture-panel input[type=checkbox][aria-label*=audio],.capture-panel input[type=checkbox][aria-label*=camera]')"));
+   assertEquals("1",js(scenario,"document.querySelectorAll('.capture-panel .capture-actions input[type=checkbox]').length"));
    boolean themes="true".equals(js(scenario,"!!document.querySelector('[data-action=theme],#themeBtn,button[aria-label=Toggle appearance]')"));
    for(String theme:themes?new String[]{"light","dark"}:new String[]{"light"}){
     js(scenario,"document.documentElement.dataset.theme='"+theme+"'");
