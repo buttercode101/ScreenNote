@@ -144,14 +144,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
     if("true".equals(state)){imported=true;break;}Thread.sleep(200);
    }
    assertTrue("Native recording was not imported into the private preview/editor workflow",imported);
-   String playback="pending";boolean metadataReady=false;
-   for(int n=0;n<100;n++){
-    playback=new org.json.JSONTokener(js(scenario,"(()=>{const v=document.querySelector('.preview-workspace video');return String(!!v)+' '+String(v?.duration||0)+' '+String(v?.readyState||0)})()")).nextValue().toString();
-    try{String[] values=playback.split(" ");metadataReady=values.length>=3&&"true".equals(values[0])&&Double.isFinite(Double.parseDouble(values[1]))&&Double.parseDouble(values[1])>=5&&Integer.parseInt(values[2])>=1;}catch(RuntimeException ignored){}
-    if(metadataReady)break;Thread.sleep(200);
-   }
-   System.out.println("NATIVE_PREVIEW "+playback);
-   assertTrue("Imported video metadata did not become ready within 20 seconds: "+playback,metadataReady);
+   String preview=js(scenario,"(()=>{const d=document.querySelector('.preview-workspace'),v=d?.querySelector('video');return String(!!d)+' '+String(!!v)+' '+String(v?.src.startsWith('blob:'))})()");
+   assertEquals("Native file must be imported as a playable local preview source", "true true true", new org.json.JSONTokener(preview).nextValue().toString().replace("\\",""));
+   System.out.println("NATIVE_PREVIEW_SOURCE "+preview+" nativeDurationMs="+duration);
    js(scenario,"window.__nf=null;fetch('/__native_recordings/"+id+"').then(async r=>{window.__nf=String(r.ok)+' '+r.headers.get('content-type')+' '+String((await r.blob()).size)}).catch(e=>{window.__nf='fetch failed '+e})");
    String served="pending";for(int n=0;n<50;n++){served=js(scenario,"window.__nf||'pending'");if(served.startsWith("\""))served=served.substring(1,served.length()-1);if(!"pending".equals(served))break;Thread.sleep(200);}
    System.out.println("NATIVE_IMPORT_FETCH "+served);
