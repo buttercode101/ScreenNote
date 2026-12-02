@@ -1,12 +1,20 @@
-const CACHE_NAME = "screennote-pwa-shell-v5";
+const CACHE_NAME = "screennote-pwa-shell-v6";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.svg", "/icon-512.svg"];
 const OLD_SHELL_PREFIXES = ["screennote-shell-", "screennote-react-shell-", "screennote-pwa-shell-"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const shell = await fetch("/", { cache: "reload" });
+      if (!shell.ok) throw new Error("ScreenNote app shell could not be cached.");
+      const html = await shell.text();
+      const assets = [...html.matchAll(/(?:src|href)=["']([^"']*\/assets\/[^"']+)["']/g)]
+        .map(match => new URL(match[1], self.location.origin).href);
+      await cache.put("/", new Response(html, { headers: shell.headers }));
+      await cache.addAll([...APP_SHELL.slice(1), ...assets]);
+      await self.skipWaiting();
+    })()
   );
 });
 
