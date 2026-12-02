@@ -217,10 +217,12 @@ function App() {
   }
 
   async function start() {
+    (window as Window & { __SN_RECORD_CLICKED__?: boolean }).__SN_RECORD_CLICKED__ = true;
     setMessage("");
     if (isNativeAndroid) {
       const native = (window as Window & { AndroidNative?: { recordScreen?: (microphone: boolean, quality: QualityPreset) => Promise<unknown> } }).AndroidNative;
       if (!native?.recordScreen) { setMessage("Native screen capture is unavailable in this build."); return; }
+      (window as Window & { __SN_NATIVE_REQUESTED__?: boolean }).__SN_NATIVE_REQUESTED__ = true;
       setBusy(true);
       try { await native.recordScreen(mic, quality); }
       catch (error) { setMessage(error instanceof Error ? error.message : "Could not open native screen capture."); }
