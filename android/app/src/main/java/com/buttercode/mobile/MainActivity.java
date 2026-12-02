@@ -24,6 +24,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
   if(!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){failure.setText("Update Android System WebView in Google Play, then reopen this app.");failure.setVisibility(View.VISIBLE);return;}
   WebViewCompat.addWebMessageListener(web,"AppHost",Set.of(origin),(view,message,source,isMainFrame,reply)->{
+   android.util.Log.i("ScreenNoteCapture","Native bridge callback frame="+isMainFrame+" source="+source);
    if(!isMainFrame||!OriginPolicy.trusted(source.toString(),origin)||!OriginPolicy.trusted(web.getUrl(),origin)){android.util.Log.w("ScreenNoteCapture","Rejected native bridge message origin="+source+" page="+web.getUrl());return;}
    String raw=message.getData();if(raw==null||raw.length()>100000)return;
    files.execute(()->{String id="";try{JSONObject body=new JSONObject(raw);id=body.getString("id");if(id.length()>80)throw new IOException("Invalid request.");String op=body.getString("op");Object data;
