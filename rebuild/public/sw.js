@@ -8,10 +8,10 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(CACHE_NAME);
       const shell = await fetch("/", { cache: "reload" });
       if (!shell.ok) throw new Error("ScreenNote app shell could not be cached.");
+      await cache.put("/", shell.clone());
       const html = await shell.text();
       const assets = [...html.matchAll(/(?:src|href)=["']([^"']*\/assets\/[^"']+)["']/g)]
         .map(match => new URL(match[1], self.location.origin).href);
-      await cache.put("/", new Response(html, { headers: shell.headers }));
       await cache.addAll([...APP_SHELL.slice(1), ...assets]);
       await self.skipWaiting();
     })()
