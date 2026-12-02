@@ -1,7 +1,7 @@
 name: Android internal builds
 on:
   push:
-    branches: [android/playstore-prep, main]
+    branches: [android/playstore-prep, main, rebuild/cloudflare-web-first]
   pull_request:
     paths: ['android/**', 'rebuild/**', '.github/workflows/android.yml']
   workflow_dispatch:
