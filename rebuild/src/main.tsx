@@ -56,6 +56,14 @@ function App() {
   const [seconds, setSeconds] = useState(0);
   // Native Android capture starts screen-only; microphone must be an explicit user choice.
   const [mic, setMic] = useState((window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true ? false : true);
+  useEffect(() => {
+    const enforceNativeMicDefault = () => {
+      if ((window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true) setMic(false);
+    };
+    enforceNativeMicDefault();
+    window.addEventListener("screennote:android-ready", enforceNativeMicDefault);
+    return () => window.removeEventListener("screennote:android-ready", enforceNativeMicDefault);
+  }, []);
   const [camera, setCamera] = useState(false);
   const [systemAudio, setSystemAudio] = useState(true);
   const [quality, setQuality] = useState<QualityPreset>("balanced");
