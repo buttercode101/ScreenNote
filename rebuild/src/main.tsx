@@ -94,6 +94,8 @@ function App() {
   const [trimEnd, setTrimEnd] = useState(0);
   const [trimming, setTrimming] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [androidRelease, setAndroidRelease] = useState<"checking"|"available"|"unavailable">("unavailable");
+  const [androidApkUrl, setAndroidApkUrl] = useState<string | null>(null);
   const settingsDialogRef=useRef<HTMLElement|null>(null),publishDialogRef=useRef<HTMLElement|null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [publishId, setPublishId] = useState<string | null>(null);
@@ -162,6 +164,21 @@ function App() {
   useDialogFocus(publishDialogRef,Boolean(publishId),()=>{if(!publishing)setPublishId(null)});
   useEffect(() => { if(showSettings) void refreshStorageInfo(); },[showSettings]);
   useEffect(() => {
+    if (!showSettings || !/android/i.test(navigator.userAgent) || (window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true) return;
+    let active = true;
+    setAndroidRelease("checking");
+    fetch("https://api.github.com/repos/buttercode101/ScreenNote/releases/tags/v0.5.0-internal", { headers: { Accept: "application/vnd.github+json" } })
+      .then(async response => {
+        if (!response.ok) throw new Error("Android release is not published");
+        const release = await response.json() as { assets?: Array<{ name?: string; browser_download_url?: string }> };
+        const asset = release.assets?.find(item => item.name === "ScreenNote-Android.apk" && item.browser_download_url);
+        if (!asset?.browser_download_url) throw new Error("APK asset is not attached to the release");
+        if (active) { setAndroidApkUrl(asset.browser_download_url); setAndroidRelease("available"); }
+      })
+      .catch(() => { if (active) { setAndroidApkUrl(null); setAndroidRelease("unavailable"); } });
+    return () => { active = false; };
+  }, [showSettings]);
+  useEffect(() => {
     const onlineNow = () => setOnline(true), offlineNow = () => setOnline(false);
     window.addEventListener("online", onlineNow); window.addEventListener("offline", offlineNow);
     return () => { window.removeEventListener("online", onlineNow); window.removeEventListener("offline", offlineNow); };
@@ -215,7 +232,6 @@ function App() {
 
   const isAndroidBrowser = /android/i.test(navigator.userAgent) && !isNativeAndroid;
   const showInstallButton = !installed && isIosBrowser && (Boolean(installPrompt) || isIosBrowser);
-  const androidApkUrl = "https://github.com/buttercode101/ScreenNote/releases/latest/download/ScreenNote-Android.apk";
   const visibleClips = useMemo(() => clips.filter((clip) => clip.title.toLowerCase().includes(query.toLowerCase())), [clips, query]);
 
   async function stopNativeCapture() {
@@ -653,7 +669,7 @@ function App() {
 
     <main className="main-content">
       {!online && <div className="offline-banner" role="status"><WifiOff size={15}/> Offline mode — your local library, preview, editing and downloads remain available. Publishing and shared discussions need a connection.</div>}
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> Overview</div><div className="top-actions"><span className="secure-label"><ShieldCheck size={14}/> Private by default</span>{isAndroidBrowser ? <a className="button secondary install-button" aria-label="Download ScreenNote Android app" href={androidApkUrl} download="ScreenNote-Android.apk"><Download size={15}/> Download Android app</a> : showInstallButton&&<button className="button secondary install-button" aria-label="Install ScreenNote" onClick={installApp}><Download size={15}/> Install</button>}<button className="icon-button" aria-label="Open preferences" onClick={() => setShowSettings(true)}><Settings2 size={18}/></button><button className="icon-button" aria-label="Toggle appearance" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button><span className="avatar small" aria-label="Guest workspace">S</span></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> Overview</div><div className="top-actions"><span className="secure-label"><ShieldCheck size={14}/> Private by default</span>{showInstallButton&&<button className="button secondary install-button" aria-label="Install ScreenNote" onClick={installApp}><Download size={15}/> Install</button>}<button className="icon-button" aria-label="Open preferences" onClick={() => setShowSettings(true)}><Settings2 size={18}/></button><button className="icon-button" aria-label="Toggle appearance" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button><span className="avatar small" aria-label="Guest workspace">S</span></div></header>
       <div className="page-wrap">
         <section className="welcome-row"><div><div className="eyebrow">YOUR CREATIVE WORKSPACE</div><h1>Make it clear.<br/><span>Show what you mean.</span></h1><p className="intro">Capture a moment, explain an idea, and bring everyone onto the same page.</p></div><div className="welcome-art" aria-hidden="true"><div className="art-window"><div className="art-bar"><i/><i/><i/></div><div className="art-screen"><div className="art-sidebar"/><div className="art-content"><div/><div/><div/><div/></div><div className="art-cursor"/></div><div className="art-play"><Play size={15} fill="currentColor"/></div></div><div className="art-caption">A clearer way to communicate</div></div></section>
 
@@ -683,6 +699,7 @@ function App() {
     {showSettings && <div className="modal-backdrop" role="presentation" onClick={() => setShowSettings(false)}><section ref={settingsDialogRef} className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={e => e.stopPropagation()}>
       <header><div><span className="eyebrow">YOUR SPACE</span><h2 id="settings-title">Preferences & backups</h2><p>Keep control of your recordings, appearance and recovery keys.</p></div><button className="icon-button" onClick={() => setShowSettings(false)} aria-label="Close preferences"><X size={18}/></button></header>
       <div className="settings-section"><strong>Appearance</strong><p>Choose the workspace presentation.</p><button className="button secondary" onClick={() => setDark(!dark)}>{dark ? <Sun size={16}/> : <Moon size={16}/>} Switch to {dark ? "light" : "dark"} appearance</button></div>
+      {isAndroidBrowser && <div className="settings-section android-app-section"><strong>Android app</strong><p>Install the native ScreenNote app for Android screen recording. The download is shown here only after a verified APK has actually been published.</p>{androidRelease === "available" && androidApkUrl ? <a className="android-download-link" href={androidApkUrl} download="ScreenNote-Android.apk"><Download size={15}/> Download Android app</a> : <p className="storage-status" role="status">{androidRelease === "checking" ? "Checking for a verified Android release…" : "The native Android download is not published yet. Check back here after the recording release passes its checks."}</p>}</div>}
       <div className="settings-section"><strong>On-device storage</strong><p>Recordings stay in this browser. Check available space and ask the browser to protect ScreenNote data from automatic eviction where supported.</p>{storageEstimate&&<div className="storage-meter"><div><span>Site storage used</span><strong>{formatBytes(storageEstimate.usage)} / {formatBytes(storageEstimate.quota)}</strong></div><progress max={Math.max(1,storageEstimate.quota)} value={storageEstimate.usage}/></div>}{persistentStorage===true?<p className="storage-protected"><ShieldCheck size={14}/> Persistent storage protection is enabled.</p>:persistentStorage===false?<button className="button secondary" onClick={requestPersistentStorage}>Protect local recordings</button>:<p className="storage-status">Storage protection is not available in this browser.</p>}{storageStatus&&<p className="storage-status" role="status">{storageStatus}</p>}</div>
       <div className="settings-section"><strong>Local library backup</strong><p>Export your recordings, editing context and private share-management keys to a portable ZIP file, or restore a backup. The ZIP is not encrypted: keep it private. Existing recordings with matching IDs are skipped.</p><div className="settings-actions"><button className="button primary" disabled={backupBusy || !clips.length} onClick={exportLibraryBackup}><Download size={16}/>{backupBusy ? "Working…" : "Back up my library"}</button><button className="button secondary" disabled={backupBusy} onClick={() => backupFileRef.current?.click()}><ArrowDownToLine size={16}/> Restore a library backup</button></div></div>
       <div className="settings-section"><strong>Share recovery key</strong><p>Import a private key to manage a share from this browser. Keep the key secret.</p><button className="button secondary" onClick={() => recoveryFileRef.current?.click()}><ShieldCheck size={16}/> Import share recovery key</button></div>
