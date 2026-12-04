@@ -79,7 +79,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();
   js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click()})()");
   Thread.sleep(300);
-  assertEquals("Microphone should be off for the offline native capture acceptance path","false",js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');return m?!m.checked:null})()"));
+  assertEquals("Microphone should be off for the offline native capture acceptance path","false",js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');return m?String(m.checked):'missing'})()"));
   js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");
   boolean nativeRequested=false;
   for(int n=0;n<40;n++){if("true".equals(js(scenario,"window.__SN_RECORD_CLICKED__===true&&window.__SN_NATIVE_REQUESTED__===true"))){nativeRequested=true;break;}Thread.sleep(100);}
