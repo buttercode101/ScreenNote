@@ -213,7 +213,9 @@ function App() {
     }
   }
 
-  const showInstallButton = !installed && (Boolean(installPrompt) || isIosBrowser);
+  const isAndroidBrowser = /android/i.test(navigator.userAgent) && !isNativeAndroid;
+  const showInstallButton = !installed && isIosBrowser && (Boolean(installPrompt) || isIosBrowser);
+  const androidApkUrl = "https://github.com/buttercode101/ScreenNote/releases/latest/download/ScreenNote-Android.apk";
   const visibleClips = useMemo(() => clips.filter((clip) => clip.title.toLowerCase().includes(query.toLowerCase())), [clips, query]);
 
   async function stopNativeCapture() {
@@ -651,7 +653,7 @@ function App() {
 
     <main className="main-content">
       {!online && <div className="offline-banner" role="status"><WifiOff size={15}/> Offline mode — your local library, preview, editing and downloads remain available. Publishing and shared discussions need a connection.</div>}
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> Overview</div><div className="top-actions"><span className="secure-label"><ShieldCheck size={14}/> Private by default</span>{showInstallButton&&<button className="button secondary install-button" aria-label="Install ScreenNote" onClick={installApp}><Download size={15}/> Install</button>}<button className="icon-button" aria-label="Open preferences" onClick={() => setShowSettings(true)}><Settings2 size={18}/></button><button className="icon-button" aria-label="Toggle appearance" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button><span className="avatar small" aria-label="Guest workspace">S</span></div></header>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> Overview</div><div className="top-actions"><span className="secure-label"><ShieldCheck size={14}/> Private by default</span>{isAndroidBrowser ? <a className="button secondary install-button" aria-label="Download ScreenNote Android app" href={androidApkUrl} download="ScreenNote-Android.apk"><Download size={15}/> Download Android app</a> : showInstallButton&&<button className="button secondary install-button" aria-label="Install ScreenNote" onClick={installApp}><Download size={15}/> Install</button>}<button className="icon-button" aria-label="Open preferences" onClick={() => setShowSettings(true)}><Settings2 size={18}/></button><button className="icon-button" aria-label="Toggle appearance" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button><span className="avatar small" aria-label="Guest workspace">S</span></div></header>
       <div className="page-wrap">
         <section className="welcome-row"><div><div className="eyebrow">YOUR CREATIVE WORKSPACE</div><h1>Make it clear.<br/><span>Show what you mean.</span></h1><p className="intro">Capture a moment, explain an idea, and bring everyone onto the same page.</p></div><div className="welcome-art" aria-hidden="true"><div className="art-window"><div className="art-bar"><i/><i/><i/></div><div className="art-screen"><div className="art-sidebar"/><div className="art-content"><div/><div/><div/><div/></div><div className="art-cursor"/></div><div className="art-play"><Play size={15} fill="currentColor"/></div></div><div className="art-caption">A clearer way to communicate</div></div></section>
 
