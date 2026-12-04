@@ -87,16 +87,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   completeNativeConsent(scenario,context);
  }
  private void completeNativeConsent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
-  boolean consent=false,evidenceSaved=false,fullScreenAttempted=false;
+  boolean consent=false,evidenceSaved=false;
   for(int n=0;n<50&&!consent;n++){
    android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
    if(root!=null){
     if(!evidenceSaved){System.out.println("CAPTURE_CONSENT_INITIAL_UI "+nativeTree(root));saveScreenshot(scenario,context,"capture-consent-ui");evidenceSaved=true;}
-    // Android 15 presents the capture scope as a dropdown. Open the default
-    // "A single app" selector before choosing "Entire screen".
-    if(!fullScreenAttempted){fullScreenAttempted=true;boolean pickerOpened=tryNativeText("A single app",true);System.out.println("CAPTURE_CONSENT_SCOPE_PICKER_OPENED "+pickerOpened);if(pickerOpened)Thread.sleep(350);boolean selected=tryNativeText("Entire screen",true);System.out.println("CAPTURE_CONSENT_FULL_SCREEN_OPTION "+selected);if(selected)Thread.sleep(500);}
+    // The native request is explicitly scoped to the default display on API 34+;
+    // only the system user-approval button should remain in the consent sheet.
     root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
-    if(root!=null)for(String label:new String[]{"Start","Start now","Start recording"})for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(value.toLowerCase(java.util.Locale.ROOT).contains(label.toLowerCase(java.util.Locale.ROOT))){while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))consent=true;}}
+    if(root!=null)for(String label:new String[]{"Start","Start now","Start recording","Share screen"})for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(value.toLowerCase(java.util.Locale.ROOT).contains(label.toLowerCase(java.util.Locale.ROOT))){while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))consent=true;}}
    }
    if(!consent)Thread.sleep(200);
   }
