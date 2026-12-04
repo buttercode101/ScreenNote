@@ -111,10 +111,13 @@ test("Android Chrome offers the native APK and does not advertise PWA installati
     Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:mediaDevices});
   });
   await page.goto("/");
-  const download=page.getByRole("link",{name:"Download ScreenNote Android app"});
-  await expect(download).toBeVisible();
-  await expect(download).toHaveAttribute("href","https://github.com/buttercode101/ScreenNote/releases/latest/download/ScreenNote-Android.apk");
+  await expect(page.getByRole("link",{name:"Download ScreenNote Android app"})).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Install ScreenNote"})).toHaveCount(0);
+  await page.getByRole("button",{name:"Preferences"}).click();
+  await expect(page.getByRole("heading",{name:"Preferences & backups"})).toBeVisible();
+  await expect(page.locator(".android-app-section")).toBeVisible();
+  await expect(page.locator(".android-app-section")).toContainText(/not published yet|Checking for a verified Android release/i);
+  await expect(page.locator(".android-app-section a")).toHaveCount(0);
   await expect(page.locator(".capture-panel").getByRole("button",{name:/Screen recording unavailable/i})).toBeDisabled();
   await context.close();
 });
