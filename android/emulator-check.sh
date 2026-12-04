@@ -78,7 +78,7 @@ with open(sys.argv[1], encoding="utf-8") as report:
     parser.feed(report.read())
 text=" ".join(parser.parts)
 checks = {
-    "all five phone tests ran": r"\b5\s+tests\b",
+    "all six phone tests ran": r"\b6\s+tests\b",
     "zero phone test failures": r"\b0\s+failures\b",
     "zero phone test skips": r"\b0\s+skipped\b",
     "native recording import passed": r"nativeRecordingImportsIntoEditor\s+passed",
@@ -89,7 +89,7 @@ if failed:
     print("Phone native capture acceptance failed: " + "; ".join(failed), file=sys.stderr)
     print(text, file=sys.stderr)
     raise SystemExit(1)
-print("PASS: phone native recording/import acceptance (5 tests, 0 failures, 0 skips)")
+print("PASS: phone native recording/import acceptance (6 tests, 0 failures, 0 skips)")
 PY
 adb shell wm size 1600x2560
 adb shell wm density 240
