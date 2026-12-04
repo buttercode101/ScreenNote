@@ -153,8 +153,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    // Short clip for import: decoding a 65s H.264 stream on the swiftshader
    // emulator can kill the WebView renderer before the player reports duration.
    Thread.sleep(6000);assertTrue("Recorder stopped before 6 seconds",ScreenRecordingService.active);
-   scenario.onActivity(a->a.web.getSettings().setBlockNetworkLoads(true));
+   // Capture runs offline, but allow the app shell to navigate to the editor route
+   // before blocking network again. The MP4 itself is served from local app storage.
+   scenario.onActivity(a->a.web.getSettings().setBlockNetworkLoads(false));
    String name=stopNativeRecording(scenario,context);String id=name.substring(0,name.length()-4);
+   scenario.onActivity(a->a.web.getSettings().setBlockNetworkLoads(true));
    long duration=nativeVideoDurationMs(context,name);
    assertTrue("Native video shorter than 5 seconds",duration>=5000);
    boolean imported=false;
