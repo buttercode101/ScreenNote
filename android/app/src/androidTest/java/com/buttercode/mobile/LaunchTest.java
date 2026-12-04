@@ -58,7 +58,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   try(ActivityScenario<MainActivity> scenario=launch()){
    ready(scenario);
    assertTrue("WebView must honor the HTML device-width viewport",js(scenario,"(()=>{const m=document.querySelector('meta[name=viewport]');return !!m&&/width\\s*=\\s*device-width/.test(m.content)&&innerWidth>300&&innerWidth<600})()").equals("true"));
-   scenario.onActivity(a->{android.webkit.WebSettings settings=a.web.getSettings();assertTrue("Wide viewport support is required to honor the page viewport meta tag",settings.getUseWideViewPort());assertFalse("Native shell must not force overview-mode desktop zoom",settings.getLoadWithOverviewMode());assertEquals("Native shell text zoom must remain at the web design scale",100,settings.getTextZoom());assertEquals("WebView must not apply a forced initial scale",0,a.web.getScale()>0.0f?0:0);});
+   scenario.onActivity(a->{android.webkit.WebSettings settings=a.web.getSettings();assertTrue("Wide viewport support is required to honor the page viewport meta tag",settings.getUseWideViewPort());assertFalse("Native shell must not force overview-mode desktop zoom",settings.getLoadWithOverviewMode());assertEquals("Native shell text zoom must remain at the web design scale",100,settings.getTextZoom());assertTrue("WebView scale must be finite and positive",a.web.getScale()>0.0f&&Float.isFinite(a.web.getScale()));});
   }
   android.graphics.drawable.Drawable icon=context.getPackageManager().getApplicationIcon(context.getPackageName());
   assertTrue("Launcher must use Android's adaptive icon format",android.os.Build.VERSION.SDK_INT<26||icon instanceof android.graphics.drawable.AdaptiveIconDrawable);
