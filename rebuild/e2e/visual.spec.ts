@@ -76,7 +76,9 @@ async function assertTextContrast(page:import("@playwright/test").Page,label:str
 
 test.beforeAll(async()=>{await mkdir("test-results/screenshots",{recursive:true});});
 
-test("PWA install metadata and native install prompt work",async({page})=>{
+test("iOS PWA install metadata and native install prompt work",async({browser})=>{
+  const context=await browser.newContext({userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
+  const page=await context.newPage();
   await page.goto("/");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href","/manifest.webmanifest");
   const manifest=await page.evaluate(async()=>await(await fetch("/manifest.webmanifest")).json() as {display:string;start_url:string;icons:Array<{src:string;sizes:string;purpose?:string}>});
@@ -97,6 +99,7 @@ test("PWA install metadata and native install prompt work",async({page})=>{
   await install.click();
   await expect(install).toHaveCount(0);
   expect(await page.evaluate(()=>Boolean((window as Window & {__snPrompted?:boolean}).__snPrompted))).toBe(true);
+  await context.close();
 });
 
 test("Android Chrome offers the native APK and does not advertise PWA installation",async({browser})=>{
@@ -112,7 +115,7 @@ test("Android Chrome offers the native APK and does not advertise PWA installati
   await expect(download).toBeVisible();
   await expect(download).toHaveAttribute("href","https://github.com/buttercode101/ScreenNote/releases/latest/download/ScreenNote-Android.apk");
   await expect(page.getByRole("button",{name:"Install ScreenNote"})).toHaveCount(0);
-  await expect(page.getByRole("button",{name:/Screen recording unavailable/i})).toBeDisabled();
+  await expect(page.locator(".capture-panel").getByRole("button",{name:/Screen recording unavailable/i})).toBeDisabled();
   await context.close();
 });
 
