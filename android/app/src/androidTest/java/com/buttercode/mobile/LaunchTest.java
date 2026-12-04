@@ -91,11 +91,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   for(int n=0;n<50&&!consent;n++){
    android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
    if(root!=null){
-    java.util.List<android.view.accessibility.AccessibilityNodeInfo> scope=root.findAccessibilityNodeInfosByText("A single app");
     if(!evidenceSaved){System.out.println("CAPTURE_CONSENT_INITIAL_UI "+nativeTree(root));saveScreenshot(scenario,context,"capture-consent-ui");evidenceSaved=true;}
-    // Android system UI labels vary by API image. Attempt the full-screen choice
-    // without aborting before we can inspect the actual consent sheet.
-    if(!fullScreenAttempted){fullScreenAttempted=true;boolean selected=tryNativeText("Entire screen",true);System.out.println("CAPTURE_CONSENT_FULL_SCREEN_OPTION "+selected);if(selected)Thread.sleep(500);}
+    // Android 15 presents the capture scope as a dropdown. Open the default
+    // "A single app" selector before choosing "Entire screen".
+    if(!fullScreenAttempted){fullScreenAttempted=true;boolean pickerOpened=tryNativeText("A single app",true);System.out.println("CAPTURE_CONSENT_SCOPE_PICKER_OPENED "+pickerOpened);if(pickerOpened)Thread.sleep(350);boolean selected=tryNativeText("Entire screen",true);System.out.println("CAPTURE_CONSENT_FULL_SCREEN_OPTION "+selected);if(selected)Thread.sleep(500);}
     root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
     if(root!=null)for(String label:new String[]{"Start","Start now","Start recording"})for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(value.toLowerCase(java.util.Locale.ROOT).contains(label.toLowerCase(java.util.Locale.ROOT))){while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))consent=true;}}
    }
