@@ -122,11 +122,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   for(int n=0;n<60&&ScreenRecordingService.active;n++)Thread.sleep(200);
   assertFalse("Native recorder did not stop",ScreenRecordingService.active);
   assertEquals("true",js(scenario,"(()=>{const w=document.querySelector('.capture-panel .capture-unavailable');return !w||getComputedStyle(w).display==='none'})()"));
-  // Stop triggers navigation into the nativeRecording editor route; wait for it
-  // instead of evaluating the old capture page while the WebView is navigating.
-  boolean importRoute=false;
-  for(int n=0;n<80;n++){String route=js(scenario,"location.search.includes(String.fromCharCode(110,97,116,105,118,101,82,101,99,111,114,100,105,110,103))");if("true".equals(route)){importRoute=true;break;}Thread.sleep(150);}
-  assertTrue("Saved native recording did not open the editor import route",importRoute);
+  // The native SAVED broadcast navigates the WebView. Do not evaluate JavaScript
+  // against the document being destroyed: Chromium may never deliver that callback.
+  AtomicBoolean importRoute=new AtomicBoolean(false);
+  for(int n=0;n<100&&!importRoute.get();n++){
+   scenario.onActivity(a->{String url=a.web.getUrl();importRoute.set(url!=null&&url.contains("nativeRecording="));});
+   if(!importRoute.get())Thread.sleep(100);
+  }
+  assertTrue("Saved native recording did not open the editor import route; WebView URL was not updated",importRoute.get());
+  ready(scenario);
   File video=new File(new File(context.getFilesDir(),"recordings"),name);assertTrue(video.exists());assertTrue(video.length()>0);
   return name;
  }
