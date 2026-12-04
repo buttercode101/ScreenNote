@@ -96,7 +96,7 @@ async function checkFeedback(){
  if(libraryFilters.status==='open-threads'&&$('#library-grid'))renderLibrary();
  feedbackChecking=false;
 }
-function option(i,title,copy,id,enabled=true){return `<label class="option"><div>${icon(i)}<span><strong>${title}</strong><small>${copy}</small></span></div><input type="checkbox" id="${id}" aria-label="${title}" ${enabled?'':'disabled'} ${id==='mic'&&enabled?'checked':''}></label>`}
+function option(i,title,copy,id,enabled=true){return `<label class="option"><div>${icon(i)}<span><strong>${title}</strong><small>${copy}</small></span></div><input type="checkbox" id="${id}" aria-label="${title}" ${enabled?'':'disabled'}></label>`}
 function resetURL(){if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null}
 function fitPlayer(video){if(!video)return;const fit=()=>{if(video.videoWidth&&video.videoHeight){video.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;video.parentElement.style.setProperty('--media-ratio',video.videoWidth/video.videoHeight)}};video.addEventListener('loadedmetadata',fit);video.addEventListener('resize',fit);fit()}
 function localVideo(){resetURL();if(!selected.blob)return '<div class="notice">Management access restored. The video file is not stored on this device. Use the shared viewer while the link is active.</div>';objectURL=URL.createObjectURL(selected.blob);return `<video id="player" src="${objectURL}" controls playsinline preload="metadata" aria-label="Recording preview"></video>`}
