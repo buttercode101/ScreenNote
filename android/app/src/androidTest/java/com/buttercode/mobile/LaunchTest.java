@@ -1,7 +1,7 @@
 package com.buttercode.mobile;
 import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platform.app.InstrumentationRegistry;import androidx.test.core.app.ActivityScenario;import android.content.*;import android.graphics.Bitmap;import java.io.*;import java.util.concurrent.*;import java.util.concurrent.atomic.*;import org.junit.Test;import org.junit.runner.RunWith;import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class) public class LaunchTest {
- private void nativeText(String text,boolean tap)throws Exception{for(int n=0;n<50;n++){android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();if(root!=null){java.util.List<android.view.accessibility.AccessibilityNodeInfo> found=root.findAccessibilityNodeInfosByText(text);for(android.view.accessibility.AccessibilityNodeInfo node:found){String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(!value.toLowerCase(java.util.Locale.ROOT).contains(text.toLowerCase(java.util.Locale.ROOT)))continue;if(!tap)return;while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))return;}}Thread.sleep(100);}fail("Native control unavailable: "+text);}
+ private boolean tryNativeText(String text,boolean tap)throws Exception{for(int n=0;n<50;n++){android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();if(root!=null){java.util.List<android.view.accessibility.AccessibilityNodeInfo> found=root.findAccessibilityNodeInfosByText(text);for(android.view.accessibility.AccessibilityNodeInfo node:found){String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(!value.toLowerCase(java.util.Locale.ROOT).contains(text.toLowerCase(java.util.Locale.ROOT)))continue;if(!tap)return true;while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))return true;}}Thread.sleep(100);}return false;} private void nativeText(String text,boolean tap)throws Exception{assertTrue("Native control unavailable: "+text,tryNativeText(text,tap));}
  private String nativeTree(android.view.accessibility.AccessibilityNodeInfo n){if(n==null)return "none";StringBuilder s=new StringBuilder();s.append("["+n.getClassName()+" text="+n.getText()+" description="+n.getContentDescription()+" clickable="+n.isClickable()+"]");for(int i=0;i<n.getChildCount();i++)s.append(nativeTree(n.getChild(i)));return s.toString();}
  private ActivityScenario<MainActivity> launch(){Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();Intent intent=context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());assertNotNull(intent);return ActivityScenario.launch(intent);}
  private String js(ActivityScenario<MainActivity> scenario,String expression)throws Exception{CountDownLatch ready=new CountDownLatch(1);AtomicReference<String> value=new AtomicReference<>();scenario.onActivity(a->a.web.evaluateJavascript(expression,v->{value.set(v);ready.countDown();}));assertTrue("WebView evaluation timed out",ready.await(10,TimeUnit.SECONDS));return value.get();}
@@ -87,19 +87,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   completeNativeConsent(scenario,context);
  }
  private void completeNativeConsent(ActivityScenario<MainActivity> scenario,Context context)throws Exception{
-  boolean consent=false;
+  boolean consent=false,evidenceSaved=false;
   for(int n=0;n<50&&!consent;n++){
    android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
    if(root!=null){
     java.util.List<android.view.accessibility.AccessibilityNodeInfo> scope=root.findAccessibilityNodeInfosByText("A single app");
-    // Choose full-screen capture directly; do not enter the per-app picker.
-    if(!scope.isEmpty()){nativeText("Entire screen",true);Thread.sleep(500);}
+    if(!evidenceSaved){System.out.println("CAPTURE_CONSENT_INITIAL_UI "+nativeTree(root));saveScreenshot(scenario,context,"capture-consent-ui");evidenceSaved=true;}
+    // Android system UI labels vary by API image. Attempt the full-screen choice
+    // without aborting before we can inspect the actual consent sheet.
+    if(!scope.isEmpty()){boolean selected=tryNativeText("Entire screen",true);System.out.println("CAPTURE_CONSENT_FULL_SCREEN_OPTION "+selected);if(selected)Thread.sleep(500);}
     root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
-    if(root!=null)for(String label:new String[]{"Start","Start now","Start recording"})for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label))String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(value.toLowerCase(java.util.Locale.ROOT).contains(label.toLowerCase(java.util.Locale.ROOT))){while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))consent=true;}
+    if(root!=null)for(String label:new String[]{"Start","Start now","Start recording"})for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){String value=node.getText()!=null?node.getText().toString():String.valueOf(node.getContentDescription());if(value.toLowerCase(java.util.Locale.ROOT).contains(label.toLowerCase(java.util.Locale.ROOT))){while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))consent=true;}}
    }
    if(!consent)Thread.sleep(200);
   }
-  if(!consent){saveScreenshot(scenario,context,"capture-consent-blocked");android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();System.out.println("CAPTURE_CONSENT_UI "+nativeTree(root));}
+  if(!consent){saveScreenshot(scenario,context,"capture-consent-blocked");android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();System.out.println("CAPTURE_CONSENT_FINAL_UI "+nativeTree(root));}
   assertTrue("Native screen-sharing consent was not completed",consent);
   for(int n=0;n<60&&!ScreenRecordingService.active;n++)Thread.sleep(200);
   assertTrue("Native recorder did not start",ScreenRecordingService.active);
