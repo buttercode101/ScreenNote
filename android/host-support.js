@@ -19,6 +19,7 @@ window.AndroidNative={isNative:true,
  speak:(text,rate)=>nativeCall('speak',{text:String(text||'').slice(0,3000),rate:Number(rate)||1}).catch(()=>{}),
  stop:()=>nativeCall('stopSpeech',{}).catch(()=>{})};
 window.__ANDROID_APP__=true;
+window.dispatchEvent(new Event("screennote:android-ready"));
  let scheduled=false,lastChrome='';
  const dots='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></svg>';
  function updateChrome(){
