@@ -102,9 +102,11 @@ test("iOS PWA install metadata and native install prompt work",async({browser})=
   await context.close();
 });
 
-test("Android Chrome offers the native APK and does not advertise PWA installation",async({browser})=>{
+test("Android Chrome offers the verified native APK discreetly and does not advertise PWA installation",async({browser})=>{
   const context=await browser.newContext({userAgent:"Mozilla/5.0 (Linux; Android 16; SM-A256E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"});
   const page=await context.newPage();
+  const apkUrl="https://github.com/buttercode101/ScreenNote/releases/download/v0.5.0-internal/ScreenNote-Android.apk";
+  await page.route("https://api.github.com/repos/buttercode101/ScreenNote/releases/tags/v0.5.0-internal",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({assets:[{name:"ScreenNote-Android.apk",browser_download_url:apkUrl}]})}));
   await page.addInitScript(()=>{
     const mediaDevices={getUserMedia:navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices),enumerateDevices:navigator.mediaDevices?.enumerateDevices?.bind(navigator.mediaDevices)};
     Object.defineProperty(mediaDevices,"getDisplayMedia",{value:undefined});
@@ -115,9 +117,12 @@ test("Android Chrome offers the native APK and does not advertise PWA installati
   await expect(page.getByRole("button",{name:"Install ScreenNote"})).toHaveCount(0);
   await page.getByRole("button",{name:"Preferences"}).click();
   await expect(page.getByRole("heading",{name:"Preferences & backups"})).toBeVisible();
-  await expect(page.locator(".android-app-section")).toBeVisible();
-  await expect(page.locator(".android-app-section")).toContainText(/not published yet|Checking for a verified Android release/i);
-  await expect(page.locator(".android-app-section a")).toHaveCount(0);
+  const androidSection=page.locator(".android-app-section");
+  await expect(androidSection).toBeVisible();
+  const download=androidSection.getByRole("link",{name:"Download Android app"});
+  await expect(download).toBeVisible();
+  await expect(download).toHaveAttribute("href",apkUrl);
+  await expect(download).toHaveAttribute("download","ScreenNote-Android.apk");
   await expect(page.locator(".capture-panel").getByRole("button",{name:/Screen recording unavailable/i})).toBeDisabled();
   await context.close();
 });
