@@ -1,10 +1,10 @@
 package com.buttercode.mobile;
-import android.app.*;import android.os.*;import android.content.*;import android.content.pm.ServiceInfo;import android.hardware.display.*;import android.media.*;import android.media.projection.*;import android.graphics.Point;import android.view.*;import java.io.*;import java.util.UUID;
+import android.app.*;import android.os.*;import android.content.*;import android.content.pm.ServiceInfo;import android.hardware.display.*;import android.media.*;import android.media.projection.*;import android.graphics.Point;import android.view.*;import java.io.*;import java.util.UUID;import java.util.concurrent.*;
 
 /** User-started capture only. START_NOT_STICKY: never record again without new consent. */
 public class ScreenRecordingService extends Service {
  public static final String STOP="com.buttercode.mobile.STOP_CAPTURE",SAVED="com.buttercode.mobile.RECORDING_SAVED";public static volatile boolean active=false;public static volatile String activeFileName="";public static volatile long activeSinceMs=0;
- private MediaProjection projection;private MediaRecorder recorder;private VirtualDisplay display;private File output;private boolean recording=false,finishing=false;
+ private MediaProjection projection;private MediaRecorder recorder;private VirtualDisplay display;private File output;private boolean recording=false,finishing=false;private final ExecutorService finalizer=Executors.newSingleThreadExecutor();private final Handler main=new Handler(Looper.getMainLooper());
  @Override public IBinder onBind(Intent intent){return null;}
  @Override public int onStartCommand(Intent intent,int flags,int startId){
   if(intent==null||STOP.equals(intent.getAction())){finish();return START_NOT_STICKY;}if(active)return START_NOT_STICKY;
@@ -25,7 +25,27 @@ public class ScreenRecordingService extends Service {
   }catch(Exception e){android.util.Log.e("ScreenNoteCapture","Native recorder initialization failed",e);finish();getSharedPreferences("capture",MODE_PRIVATE).edit().putString("error","Recording could not start. Try again with a fresh screen-sharing permission.").apply();}
   return START_NOT_STICKY;
  }
- private synchronized void finish(){if(finishing)return;finishing=true;boolean saved=false;try{if(recording){recorder.stop();saved=output!=null&&output.length()>0;}}catch(RuntimeException ignored){}recording=false;active=false;activeSinceMs=0;activeFileName="";if(display!=null){display.release();display=null;}if(recorder!=null){try{recorder.release();}catch(RuntimeException ignored){}recorder=null;}if(projection!=null){MediaProjection p=projection;projection=null;p.stop();}if(output!=null&&!saved)output.delete();if(saved){String name=output.getName();getSharedPreferences("capture",MODE_PRIVATE).edit().putString("latest",name).putString("pendingImport",name).apply();sendBroadcast(new Intent(SAVED).setPackage(getPackageName()).putExtra("file",name));}stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+ private void finish(){
+  synchronized(this){if(finishing)return;finishing=true;}
+  finalizer.execute(()->{
+   boolean saved=false;
+   try{
+    if(recording&&recorder!=null){
+     try{recorder.stop();saved=output!=null&&output.isFile()&&output.length()>0;}
+     catch(RuntimeException e){android.util.Log.e("ScreenNoteCapture","MediaRecorder could not finalize the MP4",e);}
+    }
+    android.util.Log.i("ScreenNoteCapture","Capture finalization complete saved="+saved+" bytes="+(output!=null&&output.exists()?output.length():0));
+   }finally{
+    recording=false;active=false;activeSinceMs=0;activeFileName="";
+    if(display!=null){try{display.release();}catch(RuntimeException e){android.util.Log.w("ScreenNoteCapture","Virtual display release failed",e);}display=null;}
+    if(recorder!=null){try{recorder.release();}catch(RuntimeException e){android.util.Log.w("ScreenNoteCapture","MediaRecorder release failed",e);}recorder=null;}
+    if(projection!=null){MediaProjection p=projection;projection=null;try{p.stop();}catch(RuntimeException e){android.util.Log.w("ScreenNoteCapture","MediaProjection release failed",e);}}
+    if(output!=null&&!saved){if(output.exists()&&!output.delete())android.util.Log.w("ScreenNoteCapture","Could not delete incomplete recording "+output.getName());}
+    if(saved){String name=output.getName();getSharedPreferences("capture",MODE_PRIVATE).edit().putString("latest",name).putString("pendingImport",name).apply();sendBroadcast(new Intent(SAVED).setPackage(getPackageName()).putExtra("file",name));}
+    main.post(()->{stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();finalizer.shutdown();});
+   }
+  });
+ }
  @Override public void onDestroy(){finish();super.onDestroy();}
  @Override public void onTaskRemoved(Intent intent){finish();super.onTaskRemoved(intent);}
 }
