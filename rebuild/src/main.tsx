@@ -368,13 +368,13 @@ function App() {
     catch { setMessage("Could not discard the unfinished recording."); }
   }
 
-  async function importFile(file?: File): Promise<Clip | undefined> {
+  async function importFile(file?: File, options: { generateThumbnail?: boolean } = {}): Promise<Clip | undefined> {
     if (!file) return;
     try {
       const media = await importMedia(file);
       const duration = await readVideoDuration(media.blob);
       if (!duration) throw new Error("This video has no readable duration.");
-      const clip: Clip = { id: crypto.randomUUID(), title: file.name.replace(/\.[^.]+$/, ""), createdAt: Date.now(), duration, size: media.blob.size, mimeType: media.type, blob: media.blob, thumbnail: await createVideoThumbnail(media.blob) };
+      const clip: Clip = { id: crypto.randomUUID(), title: file.name.replace(/\.[^.]+$/, ""), createdAt: Date.now(), duration, size: media.blob.size, mimeType: media.type, blob: media.blob, thumbnail: options.generateThumbnail === false ? undefined : await createVideoThumbnail(media.blob) };
       await saveClip(clip); await refresh(); setMessage("Video added to your private library.");
       return clip;
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save this file. Check available device storage."); return undefined; }
@@ -400,20 +400,20 @@ function App() {
         const blob = await response.blob();
         if (!blob.size || blob.size > 250 * 1024 * 1024) throw new Error("This native recording is empty or exceeds the 250 MB import limit.");
         const file = new File([blob], "ScreenNote native recording " + id + ".mp4", { type: blob.type || "video/mp4" });
-        const imported = await importFile(file);
-        if (imported) await openPreview(imported.id);
+        const imported = await importFile(file, { generateThumbnail: false });
+        if (imported) await openPreview(imported.id, { generateThumbnail: false });
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "Could not import the native recording.");
       } finally { setBusy(false); }
     })();
   }, []);
 
-  async function openPreview(id: string) {
+  async function openPreview(id: string, options: { generateThumbnail?: boolean } = {}) {
     setPreviewMode("preview");
     const clip = await getClip(id);
     if (!clip) { setMessage("This recording is no longer available on this device."); return; }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    if (!clip.thumbnail) { const thumbnail = await createVideoThumbnail(clip.blob); if (thumbnail) { clip.thumbnail = thumbnail; await saveClip(clip); await refresh(); } }
+    if (!clip.thumbnail && options.generateThumbnail !== false) { const thumbnail = await createVideoThumbnail(clip.blob); if (thumbnail) { clip.thumbnail = thumbnail; await saveClip(clip); await refresh(); } }
     setPreviewClip(clip);
     setTrimStart(0); setTrimEnd(clip.duration);
     setPreviewUrl(URL.createObjectURL(clip.blob));
