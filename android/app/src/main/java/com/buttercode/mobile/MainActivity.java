@@ -46,7 +46,7 @@ public class MainActivity extends androidx.activity.ComponentActivity {
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){return localResponse(request.getUrl());}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){Uri uri=request.getUrl();if(OriginPolicy.trusted(uri.toString(),origin))return false;if(!request.isForMainFrame())return true;external(uri);return true;}
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){progress.setVisibility(View.VISIBLE);failure.setVisibility(View.GONE);retry.setVisibility(View.GONE);}
-   @Override public void onPageFinished(WebView view,String url){progress.setVisibility(View.GONE);onNativeImportPageLoaded(url);}
+   @Override public void onPageFinished(WebView view,String url){progress.setVisibility(View.GONE);android.util.Log.i("ScreenNoteCapture","WebView page finished "+url);onNativeImportPageLoaded(url);}
    @Override public void onReceivedSslError(WebView view,android.webkit.SslErrorHandler handler,android.net.http.SslError error){handler.cancel();showFailure("The secure connection could not be verified. Check your connection and retry.");}
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())showFailure("This page could not open. Your saved local data is kept. Check your connection, then tap Try again.");}
   });
