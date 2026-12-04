@@ -6,7 +6,7 @@ on:
     paths: ['android/**', 'rebuild/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -64,4 +64,41 @@ jobs:
             android/emulator-evidence/
           if-no-files-found: error
           retention-days: 30
-
+  publish-android-download:
+    name: Publish installable Android APK
+    if: github.event_name == 'push' && github.ref == 'refs/heads/rebuild/cloudflare-web-first'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-internal-${{ github.sha }}
+          path: release
+      - name: Verify APK exists and is installable package output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="release/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          file "$APK"
+          unzip -t "$APK" >/dev/null
+          mkdir -p release-assets
+          cp "$APK" release-assets/ScreenNote-Android.apk
+          sha256sum release-assets/ScreenNote-Android.apk | tee release-assets/SHA256SUMS.txt
+      - name: Publish stable Android download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v0.5.0-internal"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/ScreenNote-Android.apk release-assets/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" release-assets/ScreenNote-Android.apk release-assets/SHA256SUMS.txt \
+              --title "ScreenNote Android 0.5.0 (installable preview)" \
+              --notes "Installable Android build. Screen capture uses Android's native screen-sharing consent. Microphone remains opt-in. This is an internal preview build; do not treat it as a Play Store release." \
+              --latest
+          fi
