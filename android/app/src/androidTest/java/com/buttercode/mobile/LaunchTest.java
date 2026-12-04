@@ -74,12 +74,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   ready(scenario);
   scenario.onActivity(a->{a.web.getSettings().setBlockNetworkLoads(true);a.web.reload();});
   boolean readyOffline=false;
-  for(int n=0;n<80;n++){String state=js(scenario,"document.readyState==='complete'&&!!document.querySelector('.capture-panel .capture-actions > button')&&window.__ANDROID_APP__===true&&window.__SN_NATIVE_CAPTURE_ENABLED__===true&&typeof window.AndroidNative?.recordScreen==='function'");if("true".equals(state)){readyOffline=true;break;}Thread.sleep(250);}
+  for(int n=0;n<80;n++){String state=js(scenario,"document.readyState==='complete'&&!!document.querySelector('.capture-panel .capture-actions > button')&&!!document.querySelector('.capture-panel .capture-actions input[type=checkbox]')&&window.__ANDROID_APP__===true&&window.__SN_NATIVE_CAPTURE_ENABLED__===true&&typeof window.AndroidNative?.recordScreen==='function'");if("true".equals(state)){readyOffline=true;break;}Thread.sleep(250);}
   assertTrue("Packaged PWA did not boot with network blocked and native capture bridge available",readyOffline);
   context.getSharedPreferences("capture",Context.MODE_PRIVATE).edit().putBoolean("notificationsAsked",true).apply();
   js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');if(m&&m.checked)m.click()})()");
   Thread.sleep(300);
-  assertEquals("Microphone should be off for the offline native capture acceptance path","false",js(scenario,"document.querySelector('.capture-panel .capture-actions input[type=checkbox]').checked"));
+  assertEquals("Microphone should be off for the offline native capture acceptance path","false",js(scenario,"(()=>{const m=document.querySelector('.capture-panel .capture-actions input[type=checkbox]');return m?String(m.checked):'missing'})()"));
   js(scenario,"document.querySelector('.capture-panel .capture-actions > button').click()");
   boolean nativeRequested=false;
   for(int n=0;n<40;n++){if("true".equals(js(scenario,"window.__SN_RECORD_CLICKED__===true&&window.__SN_NATIVE_REQUESTED__===true"))){nativeRequested=true;break;}Thread.sleep(100);}
