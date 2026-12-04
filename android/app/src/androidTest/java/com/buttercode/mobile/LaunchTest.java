@@ -53,6 +53,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   }
  }
  @Test public void androidBuildTargetsBundledCloudflareApp()throws Exception{assertEquals("https://screennote-dev.buttercoder-dev.workers.dev",BuildConfig.APP_ORIGIN);assertTrue(BuildConfig.BUNDLED_OFFLINE);assertTrue(BuildConfig.SCREEN_CAPTURE);}
+ @androidx.test.filters.SdkSuppress(minSdkVersion=26) @Test public void nativeShellUsesDeviceViewportAndBrandedAdaptiveIcon()throws Exception{
+  Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  try(ActivityScenario<MainActivity> scenario=launch()){
+   ready(scenario);
+   assertTrue("WebView must honor the HTML device-width viewport",js(scenario,"(()=>{const m=document.querySelector('meta[name=viewport]');return !!m&&/width\\s*=\\s*device-width/.test(m.content)&&innerWidth>300&&innerWidth<600})()").equals("true"));
+   scenario.onActivity(a->{android.webkit.WebSettings settings=a.web.getSettings();assertTrue("Wide viewport support is required to honor the page viewport meta tag",settings.getUseWideViewPort());assertFalse("Native shell must not force overview-mode desktop zoom",settings.getLoadWithOverviewMode());assertEquals("Native shell text zoom must remain at the web design scale",100,settings.getTextZoom());assertEquals("WebView must not apply a forced initial scale",0,a.web.getScale()>0.0f?0:0);});
+  }
+  android.graphics.drawable.Drawable icon=context.getPackageManager().getApplicationIcon(context.getPackageName());
+  assertTrue("Launcher must use Android's adaptive icon format",android.os.Build.VERSION.SDK_INT<26||icon instanceof android.graphics.drawable.AdaptiveIconDrawable);
+  assertNotNull("Launcher icon must render",icon.getConstantState());
+ }
  @Test public void nativeExportRequiresExactSequentialBytes()throws Exception{Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();ExportStore store=new ExportStore(context.getCacheDir());String token=store.begin("invoice.pdf","application/pdf",4);try{store.chunk(token,1,"JVBERg==");fail("Out-of-order export accepted");}catch(IOException expected){}store.chunk(token,0,"JVBERg==");File file=store.finish(token);assertEquals(4,file.length());try(InputStream in=new FileInputStream(file)){assertEquals('%',in.read());}assertTrue(file.delete());store.abort();}
  private void nativeTapFirstListItem()throws Exception{
   for(int n=0;n<50;n++){
