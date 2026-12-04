@@ -732,3 +732,8 @@ body{font-family:var(--sn-font-ui)!important;line-height:var(--sn-leading-body)}
 .android-app-section{border-top:1px solid var(--sn-line);padding-top:16px}
 .android-download-link{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:38px;padding:8px 12px;border:1px solid var(--sn-line-strong);border-radius:var(--sn-radius-xs);background:var(--sn-raised);color:var(--sn-ink);font:600 12px/1.3 var(--sn-font-ui);text-decoration:none}
 .android-download-link:hover{background:var(--sn-accent-soft)}
+
+
+/* Use the live mobile viewport rather than the browser's larger legacy 100vh area. */
+html,body,#root,.app-shell,.share-page{min-height:100vh;min-height:100dvh}
+.modal-backdrop{min-height:100vh;min-height:100dvh}
