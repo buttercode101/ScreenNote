@@ -121,16 +121,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
   android.content.res.Configuration cfg=context.getResources().getConfiguration();
   org.junit.Assume.assumeTrue("Long native capture runs once, in phone portrait mode",cfg.smallestScreenWidthDp<600&&cfg.orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT);
-  try(ActivityScenario<MainActivity> scenario=launch()){
+  ActivityScenario<MainActivity> scenario=launch();String name="";
+  try{
    startNativeRecordingOffline(scenario,context);
-   String name=ScreenRecordingService.activeFileName;
+   name=ScreenRecordingService.activeFileName;
    // Real elapsed capture on the emulator. No synthetic MediaRecorder or file-size mocks.
    Thread.sleep(65000);assertTrue("Recorder stopped before 65 seconds",ScreenRecordingService.active);
-   stopNativeRecording(scenario,context);
-   long duration=nativeVideoDurationMs(context,name);
-   assertTrue("Native video shorter than a minute",duration>=60000);
    saveScreenshot(scenario,context,"native-recording-survives");
-  }finally{context.startService(new Intent(context,ScreenRecordingService.class).setAction(ScreenRecordingService.STOP));}
+  }finally{
+   // Close the WebView before stopping this long clip. The separate short-clip
+   // test covers auto-import; this test isolates recorder durability from video decoding.
+   scenario.close();
+   context.startService(new Intent(context,ScreenRecordingService.class).setAction(ScreenRecordingService.STOP));
+  }
+  for(int n=0;n<60&&ScreenRecordingService.active;n++)Thread.sleep(200);
+  assertFalse("Native recorder did not stop and save after the activity closed",ScreenRecordingService.active);
+  long duration=nativeVideoDurationMs(context,name);
+  assertTrue("Native video shorter than a minute",duration>=60000);
  }
  @androidx.test.filters.SdkSuppress(minSdkVersion=35) @Test public void nativeRecordingImportsIntoEditor()throws Exception{
   Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
