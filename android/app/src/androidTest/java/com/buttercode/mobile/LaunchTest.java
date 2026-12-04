@@ -63,6 +63,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   android.graphics.drawable.Drawable icon=context.getPackageManager().getApplicationIcon(context.getPackageName());
   assertTrue("Launcher must use Android's adaptive icon format",android.os.Build.VERSION.SDK_INT<26||icon instanceof android.graphics.drawable.AdaptiveIconDrawable);
   assertNotNull("Launcher icon must render",icon.getConstantState());
+  if(android.os.Build.VERSION.SDK_INT>=33)assertNotNull("Android 13+ themed icons require a monochrome layer",((android.graphics.drawable.AdaptiveIconDrawable)icon).getMonochrome());
  }
  @Test public void nativeExportRequiresExactSequentialBytes()throws Exception{Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();ExportStore store=new ExportStore(context.getCacheDir());String token=store.begin("invoice.pdf","application/pdf",4);try{store.chunk(token,1,"JVBERg==");fail("Out-of-order export accepted");}catch(IOException expected){}store.chunk(token,0,"JVBERg==");File file=store.finish(token);assertEquals(4,file.length());try(InputStream in=new FileInputStream(file)){assertEquals('%',in.read());}assertTrue(file.delete());store.abort();}
  private void nativeTapFirstListItem()throws Exception{
