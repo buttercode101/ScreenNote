@@ -99,7 +99,7 @@ test("PWA install metadata and native install prompt work",async({page})=>{
   expect(await page.evaluate(()=>Boolean((window as Window & {__snPrompted?:boolean}).__snPrompted))).toBe(true);
 });
 
-test("Android Chrome keeps PWA installation and never redirects recording to an APK",async({browser})=>{
+test("Android Chrome offers the native APK and does not advertise PWA installation",async({browser})=>{
   const context=await browser.newContext({userAgent:"Mozilla/5.0 (Linux; Android 16; SM-A256E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"});
   const page=await context.newPage();
   await page.addInitScript(()=>{
@@ -108,19 +108,10 @@ test("Android Chrome keeps PWA installation and never redirects recording to an 
     Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:mediaDevices});
   });
   await page.goto("/");
-  await page.evaluate(()=>{
-    const event=new Event("beforeinstallprompt",{cancelable:true});
-    Object.defineProperty(event,"prompt",{value:async()=>{(window as Window & {__snAndroidPrompted?:boolean}).__snAndroidPrompted=true;}});
-    Object.defineProperty(event,"userChoice",{value:Promise.resolve({outcome:"accepted",platform:"test"})});
-    window.dispatchEvent(event);
-  });
-  const install=page.getByRole("button",{name:"Install ScreenNote"});
-  await expect(install).toBeVisible();
-  await install.click();
-  expect(await page.evaluate(()=>Boolean((window as Window & {__snAndroidPrompted?:boolean}).__snAndroidPrompted))).toBe(true);
-  await expect(page.getByRole("button",{name:/Screen recording unavailable/i})).toBeVisible();
-  const before=page.url();
-  expect(before).not.toContain("intent://");
+  const download=page.getByRole("link",{name:"Download ScreenNote Android app"});
+  await expect(download).toBeVisible();
+  await expect(download).toHaveAttribute("href","https://github.com/buttercode101/ScreenNote/releases/latest/download/ScreenNote-Android.apk");
+  await expect(page.getByRole("button",{name:"Install ScreenNote"})).toHaveCount(0);
   await expect(page.getByRole("button",{name:/Screen recording unavailable/i})).toBeDisabled();
   await context.close();
 });
