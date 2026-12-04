@@ -92,7 +92,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
    android.view.accessibility.AccessibilityNodeInfo root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
    if(root!=null){
     java.util.List<android.view.accessibility.AccessibilityNodeInfo> scope=root.findAccessibilityNodeInfosByText("A single app");
-    if(!scope.isEmpty()){android.view.accessibility.AccessibilityNodeInfo node=scope.get(0);while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null)node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);Thread.sleep(300);nativeText("Entire screen",true);Thread.sleep(300);}
+    // Choose full-screen capture directly; do not enter the per-app picker.
+    if(!scope.isEmpty()){nativeText("Entire screen",true);Thread.sleep(500);}
     root=InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
     if(root!=null)for(String label:new String[]{"Start","Start now","Start recording"})for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label))if(node.getText()!=null&&label.equalsIgnoreCase(node.getText().toString())){while(node!=null&&!node.isClickable())node=node.getParent();if(node!=null&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))consent=true;}
    }
@@ -109,7 +110,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;import androidx.test.platfo
   for(int n=0;n<60&&ScreenRecordingService.active;n++)Thread.sleep(200);
   assertFalse("Native recorder did not stop",ScreenRecordingService.active);
   assertEquals("true",js(scenario,"(()=>{const w=document.querySelector('.capture-panel .capture-unavailable');return !w||getComputedStyle(w).display==='none'})()"));
-  assertEquals("false",js(scenario,"document.body.innerText.includes('Offline support could not be enabled in this browser.')"));
+  // Stop triggers navigation into the nativeRecording editor route; wait for it
+  // instead of evaluating the old capture page while the WebView is navigating.
+  boolean importRoute=false;
+  for(int n=0;n<80;n++){String route=js(scenario,"location.search.includes(String.fromCharCode(110,97,116,105,118,101,82,101,99,111,114,100,105,110,103))");if("true".equals(route)){importRoute=true;break;}Thread.sleep(150);}
+  assertTrue("Saved native recording did not open the editor import route",importRoute);
   File video=new File(new File(context.getFilesDir(),"recordings"),name);assertTrue(video.exists());assertTrue(video.length()>0);
   return name;
  }
