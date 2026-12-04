@@ -94,10 +94,11 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v0.5.0-internal"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/ScreenNote-Android.apk release-assets/SHA256SUMS.txt --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/ScreenNote-Android.apk release-assets/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" release-assets/ScreenNote-Android.apk release-assets/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
               --title "ScreenNote Android 0.5.0 (installable preview)" \
               --notes "Installable Android build. Screen capture uses Android's native screen-sharing consent. Microphone remains opt-in. This is an internal preview build; do not treat it as a Play Store release." \
               --latest
