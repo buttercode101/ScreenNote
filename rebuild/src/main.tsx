@@ -255,7 +255,7 @@ function App() {
       if (!native?.recordScreen) { setMessage("Native screen capture is unavailable in this build."); return; }
       (window as Window & { __SN_NATIVE_REQUESTED__?: boolean }).__SN_NATIVE_REQUESTED__ = true;
       setBusy(true);
-      try { await native.recordScreen(mic, quality); }
+      try { await native.recordScreen(mic, isNativeAndroid ? "saver" : quality); }
       catch (error) { setMessage(error instanceof Error ? error.message : "Could not open native screen capture."); }
       finally { setBusy(false); }
       return;
