@@ -54,7 +54,8 @@ function App() {
   const [recording, setRecording] = useState(false);
   const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [mic, setMic] = useState(true);
+  // Native Android capture starts screen-only; microphone must be an explicit user choice.
+  const [mic, setMic] = useState((window as Window & { __ANDROID_APP__?: boolean }).__ANDROID_APP__ === true ? false : true);
   const [camera, setCamera] = useState(false);
   const [systemAudio, setSystemAudio] = useState(true);
   const [quality, setQuality] = useState<QualityPreset>("balanced");
